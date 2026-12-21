@@ -104,7 +104,7 @@ k = SEASON[0]
 page("index.html","La Bête Productions",
  "Home page of a draft website for a nonprofit theatre company in San Antonio, Texas. It shows the company logo, the next show with a ticket button, the four shows of the 2027 season, and ways to support the company. Warm, bright design with red, gold and a night-sky banner.",
 f'''<section class="hero">
-<img class="banner" src="images/banner.jpg" alt="La Bête Productions: a red wolf in a spotlight above the San Antonio skyline">
+<div class="brandbar"><img class="wolf" src="images/hero-wolf.jpg" alt="" width="800" height="720"><img class="wordmark" src="images/wordmark-white.png" alt="La Bête Productions" width="1200" height="425"></div>
 <div class="wrap">
 <h1>Live, local theatre in San Antonio</h1>
 <p>La Bête Productions is a nonprofit theatre company that puts actors and designers first. We bring big stories to an intimate stage at Woodlawn Pointe, and we save you a seat.</p>
