@@ -225,13 +225,13 @@ f'''<section class="pagehead withart"><div class="wrap">
 
 # VISIT
 page("visit.html","Visit and contact",
- "Visit and contact page of a draft website for a San Antonio theatre company. It gives the theatre address with a map link, ticket information and email contacts.",
+ "Visit and contact page of a draft website for a San Antonio theatre company. It gives the theatre address with a map link, arrival and seating information, ticket information and email contacts.",
 f'''<section class="pagehead"><div class="wrap"><h1>Plan your visit</h1><p>All of our shows play at Woodlawn Pointe.</p></div></section>
 <section class="band"><div class="wrap split">
 <div class="panel"><h2>Woodlawn Pointe</h2><p>702 Donaldson Ave, Suite 100<br>San Antonio, TX 78201</p><div class="btns"><a class="btn" href="{MAP}">Get directions</a></div>
-{fill("Parking and accessibility","Add where to park, which entrance to use, and seating or access details.")}</div>
-<div class="panel"><h2>Tickets</h2><p>Single tickets are $25. A season pass for all four 2027 shows is $80. Tickets are sold online.</p><div class="btns"><a class="btn" href="season.html">Choose a show</a><a class="btn ghost" href="{FLEX}">Season pass</a></div>
-{fill("Box office details","Add when doors open and whether tickets are sold at the door.")}</div>
+<h3>When you arrive</h3>
+<ul class="list"><li>Doors open one hour before each performance.</li><li>The house opens 30 minutes before the show starts.</li><li>Seating is open, so choose any seat you like.</li><li>Need accessible seating? Please <a href="mailto:boxoffice@labeteproductions.com">contact us</a> before your visit and we'll take care of you.</li></ul></div>
+<div class="panel"><h2>Tickets</h2><p>Single tickets are $25. A season pass for all four 2027 shows is $80. Tickets are sold online.</p><div class="btns"><a class="btn" href="season.html">Choose a show</a><a class="btn ghost" href="{FLEX}">Season pass</a></div></div>
 </div></section>
 <section class="band sun"><div class="wrap">
 <h2>Get in touch</h2>
