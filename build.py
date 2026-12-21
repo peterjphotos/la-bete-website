@@ -5,6 +5,29 @@ KENNEL = "https://www.zeffy.com/en-US/ticketing/la-bete-productions-the-kennel-c
 ZEFFY_GIVE = "https://www.zeffy.com/en-US/donation-form/la-bete-general-giving-fund"
 CUR8_GIVE = "https://cur8.com/projects/40750?action=donation"
 MAP = "https://www.google.com/maps/search/?api=1&query=702+Donaldson+Ave+San+Antonio+TX+78201"
+EIN = "42-2350424"
+ZEFFY_SCRIPT = """<script
+  src="https://www.zeffy.com/embed/v2/zeffy-embed.js"
+  onerror="document.querySelectorAll('[data-zeffy-embed-fallback]').forEach(function(el){el.style.display='block';el.querySelectorAll('iframe[data-zeffy-embed-src]').forEach(function(f){f.src=f.getAttribute('data-zeffy-embed-src');});});">
+</script>"""
+ZEFFY_SIGNUP = """<div class="zeffy">
+  <div data-zeffy-embed data-form-url="/en-US/embed/newsletter-form/sign-up-for-announcements-and-updates"></div>
+  <div data-zeffy-embed-fallback style="display:none;">
+    <div style="position:relative;overflow:hidden;height:280px;width:100%;"><iframe title='Signup form powered by Zeffy' style='position: absolute; border: 0; top:0;left:0;bottom:0;right:0;width:100%;height:100%' data-zeffy-embed-src='https://www.zeffy.com/en-US/embed/newsletter-form/sign-up-for-announcements-and-updates'  allowTransparency="true"></iframe></div>
+  </div>
+</div>"""
+ZEFFY_KENNEL = """<div class="zeffy">
+  <div data-zeffy-embed data-form-url="/embed/ticketing/la-bete-productions-the-kennel-club"></div>
+  <div data-zeffy-embed-fallback style="display:none;">
+    <div style="position:relative;overflow:hidden;height:450px;width:100%;padding-top:450px;"><iframe title='Donation form powered by Zeffy' style='position: absolute; border: 0; top:0;left:0;bottom:0;right:0;width:100%;height:100%' data-zeffy-embed-src='https://www.zeffy.com/embed/ticketing/la-bete-productions-the-kennel-club' allowpaymentrequest allowTransparency="true"></iframe></div>
+  </div>
+</div>"""
+ZEFFY_GIVE_EMBED = """<div class="zeffy">
+  <div data-zeffy-embed data-form-url="/embed/donation-form/la-bete-general-giving-fund"></div>
+  <div data-zeffy-embed-fallback style="display:none;">
+    <div style="position:relative;overflow:hidden;height:450px;width:100%;"><iframe title='Donation form powered by Zeffy' style='position: absolute; border: 0; top:0;left:0;bottom:0;right:0;width:100%;height:100%' data-zeffy-embed-src='https://www.zeffy.com/embed/donation-form/la-bete-general-giving-fund' allowpaymentrequest allowTransparency="true"></iframe></div>
+  </div>
+</div>"""
 NAV = [("index.html","Home"),("season.html","2027 Season"),("past.html","Past Shows"),("support.html","Support Us"),("about.html","About"),("visit.html","Visit & Contact")]
 
 def fill(label, note):
@@ -36,14 +59,14 @@ def page(fname, title, search, body):
 <img class="logo" src="images/logo-square.jpg" alt="">
 <h3>La Bête Productions, Inc.</h3>
 <p>A 501(c)(3) nonprofit public charity, effective June 4, 2026. Donations are tax-deductible to the extent allowed by law.</p>
-{fill("EIN","Add the federal tax ID so donors can use it for their records.")}
+<p>EIN: {EIN}</p>
 </div>
 <div>
 <h3>Where we perform</h3>
 <p>Woodlawn Pointe<br>702 Donaldson Ave, Suite 100<br>San Antonio, TX 78201<br><a href="{MAP}">Open in Maps</a></p>
 <p>This is also our mailing address for letters and donations.</p>
 <h3>Get in touch</h3>
-<ul><li>Tickets: <a href="mailto:boxoffice@labeteproductions.com">boxoffice@labeteproductions.com</a></li><li>Press and partners: <a href="mailto:marketing@labeteproductions.com">marketing@labeteproductions.com</a></li></ul>
+<ul><li>Tickets: <a href="mailto:boxoffice@labeteproductions.com">boxoffice@labeteproductions.com</a></li><li>Press and partners: <a href="mailto:marketing@labeteproductions.com">marketing@labeteproductions.com</a></li><li><a href="support.html#news">Get show news by email</a></li></ul>
 </div>
 <div>
 <h3>Explore</h3>
@@ -67,11 +90,11 @@ SEASON = [
    blurb="In a rundown Oklahoma motel room, a lonely waitress takes in a quiet drifter. What starts as a tender connection turns into a gripping thriller from the Pulitzer Prize winning author of August: Osage County."),
 ]
 PAST = [
- dict(t="The New Century",by="Paul Rudnick",when="December 3 to 6, 2026",color="#1f8f86",blurb="Four outrageous, warm-hearted comic playlets about people finding their place in a changing world."),
- dict(t="Dracula: A Comedy of Terrors",by="Gordon Greenberg and Steve Rosen",when="October 15 to November 1, 2026",color="#5b1f6b",blurb="The vampire classic turned into a quick-change romp, with a late-night Halloween party on October 31."),
+ dict(t="The New Century",by="Paul Rudnick",when="December 3 to 6, 2026",img="newcentury.jpg",blurb="Four outrageous, warm-hearted comic playlets about people finding their place in a changing world."),
+ dict(t="Dracula: A Comedy of Terrors",by="Gordon Greenberg and Steve Rosen",when="October 15 to November 1, 2026",img="dracula.jpg",blurb="The vampire classic turned into a quick-change romp, with a late-night Halloween party on October 31."),
  dict(t="One Flew Over the Cuckoo's Nest",by="Dale Wasserman, from the novel by Ken Kesey",when="July 30 to August 16, 2026",img="cuckoo.jpg",blurb="The classic American drama of Randle McMurphy and the patients who learn to push back against Nurse Ratched."),
- dict(t="Lend Me a Tenor",by="Ken Ludwig",when="March 19 to 29, 2026",color="#c9772a",blurb="A Tony-winning farce set in a 1930s Cleveland opera house, full of mistaken identities, disguises and romance."),
- dict(t="The Normal Heart",by="Larry Kramer",when="December 4 to 14, 2025",color="#a8322c",blurb="Our first production: an urgent drama about the early years of the HIV/AIDS crisis in New York, and the fight for awareness and justice."),
+ dict(t="Lend Me a Tenor",by="Ken Ludwig",when="March 19 to 29, 2026",img="tenor.jpg",blurb="A Tony-winning farce set in a 1930s Cleveland opera house, full of mistaken identities, disguises and romance."),
+ dict(t="The Normal Heart",by="Larry Kramer",when="December 4 to 14, 2025",img="normalheart.jpg",blurb="Our first production: an urgent drama about the early years of the HIV/AIDS crisis in New York, and the fight for awareness and justice."),
 ]
 
 def show_card(s):
@@ -86,7 +109,7 @@ f'''<section class="hero">
 <div class="wrap">
 <h1>Live, local theatre in San Antonio</h1>
 <p>La Bête Productions is a nonprofit theatre company that puts actors and designers first. We bring big stories to an intimate stage at Woodlawn Pointe, and we save you a seat.</p>
-<div class="btns"><a class="btn gold" href="season.html">See the 2027 season</a><a class="btn ghost" style="color:#fff;box-shadow:inset 0 0 0 2px #fff" href="support.html">Join the Kennel Club</a></div>
+<div class="btns"><a class="btn gold" href="season.html">See the 2027 season</a><a class="btn ghost" style="color:#fff;box-shadow:inset 0 0 0 2px #fff" href="support.html#kennel">Join the Kennel Club</a></div>
 </div></section>
 <section class="band sun"><div class="wrap feature">
 <img src="images/{k["img"]}" alt="Kimberly Akimbo show art">
@@ -104,13 +127,18 @@ f'''<section class="hero">
 </div></section>
 <section class="band redband"><div class="wrap split">
 <div><h2>Keep the curtain going up</h2><p>Ticket sales cover only part of what it takes to put a show on stage. Members of the Kennel Club, our sponsor circle, help us keep live, local theatre at the highest quality.</p><p>La Bête Productions is a 501(c)(3) public charity, so your gift is tax-deductible to the extent allowed by law.</p>
-<div class="btns"><a class="btn gold" href="support.html">Ways to give</a></div></div>
+<div class="btns"><a class="btn gold" href="support.html#give">Ways to give</a></div></div>
 <img src="images/nonprofit.jpg" alt="Announcement: La Bête Productions is now a 501(c)(3) public charity" style="border-radius:16px;max-width:420px;justify-self:center">
 </div></section>
 <section class="band sunsoft"><div class="wrap split">
 <div><h2>Come see us</h2><p>Every show plays at Woodlawn Pointe, 702 Donaldson Ave, Suite 100, San Antonio, TX 78201.</p><div class="btns"><a class="btn" href="visit.html">Plan your visit</a></div></div>
 <div><h2>Our first season</h2><p>The Normal Heart, Lend Me a Tenor, One Flew Over the Cuckoo's Nest, Dracula: A Comedy of Terrors and The New Century.</p><div class="btns"><a class="btn ghost" href="past.html">Look back</a></div></div>
-</div></section>''')
+</div></section>
+<section class="band" id="news"><div class="wrap split">
+<div><h2>Stay in the loop</h2><p>Sign up for announcements about new shows, auditions and events. We only write when there's something worth sharing.</p></div>
+{ZEFFY_SIGNUP}
+</div></section>
+{ZEFFY_SCRIPT}''')
 
 # SEASON
 def show_row(s):
@@ -142,34 +170,38 @@ page("past.html","Past productions",
  "Past productions page of a draft website for a San Antonio theatre company, showing the five shows of its first season with posters, dates and short descriptions.",
 f'''<section class="pagehead"><div class="wrap"><h1>Our first season</h1><p>Five productions from December 2025 to December 2026. Thank you to every artist and audience member who made it happen.</p></div></section>
 <section class="band"><div class="wrap"><div class="past">{"".join(past_item(p) for p in PAST)}</div>
-{fill("Show posters and photos","Add the poster art for The New Century, Dracula, Lend Me a Tenor and The Normal Heart, and any production photos. Colored placeholders stand in for them now.")}
 </div></section>''')
 
 # SUPPORT
 page("support.html","Support La Bête",
  "Support page of a draft website for a San Antonio nonprofit theatre company. It explains the Kennel Club sponsor membership, general donations, tax-deductibility and other ways to help, with buttons to give.",
 f'''<section class="pagehead withart"><div class="wrap">
-<div><h1>Support live, local theatre</h1><p>Every gift helps put artists on stage, build sets and costumes, and keep tickets affordable for San Antonio audiences.</p><div class="btns"><a class="btn" href="{KENNEL}">Join the Kennel Club</a><a class="btn ghost" href="{ZEFFY_GIVE}">Make a gift</a></div></div>
+<div><h1>Support live, local theatre</h1><p>Every gift helps put artists on stage, build sets and costumes, and keep tickets affordable for San Antonio audiences.</p><div class="btns"><a class="btn" href="#kennel">Join the Kennel Club</a><a class="btn ghost" href="#give">Make a gift</a></div></div>
 <img src="images/nonprofit.jpg" alt="La Bête Productions is now a 501(c)(3) public charity" style="max-width:440px;justify-self:center">
 </div></section>
 <section class="band"><div class="wrap split">
-<div class="panel"><h2>The Kennel Club</h2><p>The Kennel Club is our sponsorship circle. Members help us keep live, local theatre going at the highest quality and standards.</p>
-{fill("Membership levels","Add each level's name, amount and what members receive.")}
-<div class="btns"><a class="btn" href="{KENNEL}">Become a member</a></div></div>
-<div class="panel"><h2>Give any amount</h2><p>A one-time or recurring gift to our General Giving Fund goes where it's needed most, from rehearsal space to lighting.</p>
-<div class="btns"><a class="btn" href="{ZEFFY_GIVE}">Give online</a><a class="btn ghost" href="{CUR8_GIVE}">Give through our ticket site</a></div></div>
+<div class="panel" id="kennel"><h2>The Kennel Club</h2><p>The Kennel Club is our sponsorship circle. Members help us keep live, local theatre going at the highest quality and standards. Pick your level below to join.</p>
+{ZEFFY_KENNEL}</div>
+<div class="panel" id="give"><h2>Give any amount</h2><p>A one-time or recurring gift to our General Giving Fund goes where it's needed most, from rehearsal space to lighting.</p>
+{ZEFFY_GIVE_EMBED}
+<p>You can also <a href="{CUR8_GIVE}">give through our ticket site</a>.</p></div>
 </div></section>
 <section class="band nightband"><div class="wrap split">
 <div><h2>Your gift is tax-deductible</h2><p>La Bête Productions, Inc. is recognized by the IRS as a 501(c)(3) public charity, effective June 4, 2026. Contributions are tax-deductible to the extent allowed by law.</p>
-{fill("EIN","Add the federal tax ID here and in the footer.")}
+<p>Our federal tax ID (EIN) is {EIN}.</p>
 </div>
 <div><h2>Other ways to help</h2><ul class="list"><li>Tell a friend about the next show.</li><li>Ask your employer whether it matches charitable gifts.</li></ul>
 {fill("Volunteering and in-kind gifts","Say whether you welcome ushers, crew help or donated props and costumes, and who to contact.")}
-</div></div></section>''')
+</div></div></section>
+<section class="band sunsoft" id="news"><div class="wrap split">
+<div><h2>Get show news by email</h2><p>Be the first to hear about new shows, auditions and events.</p></div>
+{ZEFFY_SIGNUP}
+</div></section>
+{ZEFFY_SCRIPT}''')
 
 # ABOUT
 page("about.html","About La Bête",
- "About page of a draft website for a San Antonio nonprofit theatre company. It gives the mission, a short history, nonprofit and tax-exempt facts, and the board of directors.",
+ "About page of a draft website for a San Antonio nonprofit theatre company. It gives the mission, a short history, and nonprofit and tax-exempt facts.",
 f'''<section class="pagehead withart"><div class="wrap">
 <div><h1>Artist-focused theatre, unleashed</h1><p>We put the people who make theatre at the center of everything we do.</p></div>
 <img src="images/logo-full.jpg" alt="La Bête Productions logo" style="max-width:300px;justify-self:center">
@@ -185,13 +217,12 @@ f'''<section class="pagehead withart"><div class="wrap">
 <dt>Federal status</dt><dd>501(c)(3) public charity, effective June 4, 2026</dd>
 <dt>Texas status</dt><dd>Exempt from Texas franchise tax and sales and use tax</dd>
 <dt>Gifts</dt><dd>Tax-deductible to the extent allowed by law</dd>
-<dt>EIN</dt><dd>{fill("EIN","Add the federal tax ID.")}</dd>
+<dt>EIN</dt><dd>{EIN}</dd>
 <dt>Mailing address</dt><dd>702 Donaldson Ave, Suite 100, San Antonio, TX 78201</dd>
 </dl>
 </div></section>
-<section class="band"><div class="wrap split">
-<div><h2>Board of directors</h2>{fill("Board","Add the names and roles of your board members.")}</div>
-<div><h2>Policies</h2>{fill("Donor privacy and nondiscrimination","Add your donor privacy statement and nondiscrimination statement, if you'd like them on the site.")}</div>
+<section class="band"><div class="wrap">
+<h2>Policies</h2>{fill("Donor privacy and nondiscrimination","Add your donor privacy statement and nondiscrimination statement, if you'd like them on the site.")}
 </div></section>''')
 
 # VISIT
@@ -209,7 +240,6 @@ f'''<section class="pagehead"><div class="wrap"><h1>Plan your visit</h1><p>All o
 <dl class="kv">
 <dt>Tickets and patrons</dt><dd><a href="mailto:boxoffice@labeteproductions.com">boxoffice@labeteproductions.com</a></dd>
 <dt>Press and partners</dt><dd><a href="mailto:marketing@labeteproductions.com">marketing@labeteproductions.com</a></dd>
-<dt>Phone</dt><dd>{fill("Phone","Add a phone number if you want one listed.")}</dd>
 <dt>Mail</dt><dd>702 Donaldson Ave, Suite 100, San Antonio, TX 78201</dd>
 </dl>
 </div></section>''')
