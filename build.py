@@ -27,7 +27,7 @@ ZEFFY_GIVE_EMBED = """<div class="zeffy">
     <div style="position:relative;overflow:hidden;height:450px;width:100%;"><iframe title='Donation form powered by Zeffy' style='position: absolute; border: 0; top:0;left:0;bottom:0;right:0;width:100%;height:100%' data-zeffy-embed-src='https://www.zeffy.com/embed/donation-form/la-bete-general-giving-fund' allowpaymentrequest allowTransparency="true"></iframe></div>
   </div>
 </div>"""
-NAV = [("index.html","Home"),("season.html","2027 Season"),("past.html","Past Shows"),("support.html","Support Us"),("about.html","About"),("visit.html","Visit & Contact")]
+NAV = [("index.html","Home"),("season.html","2027 Season"),("calendar.html","Calendar"),("past.html","Past Shows"),("support.html","Support Us"),("about.html","About"),("visit.html","Visit & Contact")]
 
 def fill(label, note):
     return f'<div class="fill"><b>To fill in: {label}.</b> {note}</div>'
@@ -96,6 +96,84 @@ PAST = [
  dict(t="The Normal Heart",by="Larry Kramer",when="December 4 to 14, 2025",img="normalheart.jpg",blurb="Our first production: an urgent drama about the early years of the HIV/AIDS crisis in New York, and the fight for awareness and justice."),
 ]
 
+# Performances, read from each show's CUR8 page on Dec 21, 2026 (times are Central).
+PERF = {
+ "akimbo":   ["2027-02-18 19:30","2027-02-19 19:30","2027-02-20 19:30","2027-02-21 15:00","2027-02-24 19:30","2027-02-25 19:30","2027-02-26 19:30","2027-02-27 19:30","2027-02-28 15:00","2027-03-04 19:30","2027-03-05 19:30","2027-03-06 14:00","2027-03-06 19:30","2027-03-07 15:00"],
+ "streetcar":["2027-05-20 19:30","2027-05-21 19:30","2027-05-22 19:30","2027-05-23 15:00","2027-05-26 19:30","2027-05-27 19:30","2027-05-28 19:30","2027-05-29 19:30","2027-05-30 15:00","2027-06-03 19:30","2027-06-04 19:30","2027-06-05 14:00","2027-06-05 19:30","2027-06-06 15:00"],
+ "truewest": ["2027-08-12 19:30","2027-08-13 19:30","2027-08-14 19:30","2027-08-15 15:00","2027-08-18 19:30","2027-08-19 19:30","2027-08-20 19:30","2027-08-21 19:30","2027-08-22 15:00","2027-08-26 19:30","2027-08-27 19:30","2027-08-28 14:00","2027-08-28 19:30","2027-08-29 15:00"],
+ "bug":      ["2027-11-04 19:30","2027-11-05 19:30","2027-11-06 19:30","2027-11-07 15:00","2027-11-10 19:30","2027-11-11 19:30","2027-11-12 19:30","2027-11-13 19:30","2027-11-14 15:00","2027-11-18 19:30","2027-11-19 19:30","2027-11-20 14:00","2027-11-20 19:30","2027-11-21 15:00"],
+}
+SHORT = {"akimbo":"Kimberly Akimbo","streetcar":"Streetcar","truewest":"True West","bug":"Bug"}
+
+CAL_SCRIPT = """<script>
+(function(){
+ var f={show:"all",day:"all"};
+ var now=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Chicago"}));
+ var iso=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+ function apply(){
+  var any=false;
+  document.querySelectorAll(".cal-month").forEach(function(m){
+   var vis=0;
+   m.querySelectorAll(".perf").forEach(function(r){
+    var ok=r.dataset.date>=iso&&(f.show=="all"||r.dataset.show==f.show)&&(f.day=="all"||(f.day=="mat"?r.dataset.mat=="1":r.dataset.day==f.day));
+    r.hidden=!ok; if(ok)vis++;
+   });
+   m.hidden=!vis; if(vis)any=true;
+  });
+  document.querySelector(".cal-empty").hidden=any;
+ }
+ document.querySelectorAll(".filters button").forEach(function(b){
+  b.addEventListener("click",function(){
+   f[b.dataset.f]=b.dataset.v;
+   document.querySelectorAll('.filters button[data-f="'+b.dataset.f+'"]').forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});
+   apply();
+  });
+ });
+ apply();
+})();
+</script>"""
+
+def calendar_body():
+    import datetime as dt
+    by_id = {s["id"]: s for s in SEASON}
+    rows = sorted((dt.datetime.strptime(x, "%Y-%m-%d %H:%M"), sid) for sid, lst in PERF.items() for x in lst)
+    out, month = [], None
+    for d, sid in rows:
+        s = by_id[sid]
+        m = d.strftime("%B %Y")
+        if m != month:
+            if month: out.append('</ol></section>')
+            out.append(f'<section class="cal-month"><h2>{m}</h2><ol class="cal">')
+            month = m
+        h = d.hour % 12 or 12
+        t = f'{h}:{d.minute:02d} {"PM" if d.hour >= 12 else "AM"}'
+        mat = d.hour < 17
+        wd = d.strftime("%A")
+        tag = ' <span class="mat">Matinee</span>' if mat else ''
+        out.append(
+            f'<li class="perf {sid}" data-show="{sid}" data-day="{wd[:3].lower()}" data-mat="{1 if mat else 0}" data-date="{d:%Y-%m-%d}">'
+            f'<div class="day"><span>{d:%a}</span><b>{d.day}</b><small>{d:%b}</small></div>'
+            f'<div class="what"><h3>{s["t"]}</h3><p>{wd}, {d:%B} {d.day} at {t}{tag}</p></div>'
+            f'<a class="btn" href="{s["url"]}" aria-label="Tickets for {s["t"]}, {wd} {d:%B} {d.day} at {t}">Tickets</a></li>')
+    out.append('</ol></section>')
+    show_btns = '<button type="button" data-f="show" data-v="all" aria-pressed="true">All shows</button>' + "".join(
+        f'<button type="button" data-f="show" data-v="{sid}" aria-pressed="false" class="{sid}">{SHORT[sid]}</button>' for sid in PERF)
+    days = [("all","Any day"),("wed","Wednesday"),("thu","Thursday"),("fri","Friday"),("sat","Saturday"),("sun","Sunday"),("mat","Matinees")]
+    day_btns = "".join(f'<button type="button" data-f="day" data-v="{v}" aria-pressed="{"true" if v=="all" else "false"}">{t}</button>' for v, t in days)
+    return (
+        '<section class="pagehead"><div class="wrap"><h1>Show calendar</h1>'
+        '<p>Every 2027 performance at Woodlawn Pointe, in date order. Pick a show or a night of the week to find your seat fast.</p></div></section>'
+        '<section class="band"><div class="wrap">'
+        '<div class="filters" role="group" aria-label="Filter performances">'
+        f'<div class="chips"><span>Show</span>{show_btns}</div>'
+        f'<div class="chips"><span>Day</span>{day_btns}</div></div>'
+        '<p class="cal-note">Evenings are at 7:30 PM and Sundays at 3:00 PM, with a 2:00 PM Saturday matinee on each closing weekend. '
+        'Doors open an hour before curtain and seating is open. Tickets are $25, or $80 for all four shows with a '
+        f'<a href="{FLEX}">season pass</a>.</p>'
+        f'<div id="cal">{"".join(out)}</div>'
+        '<p class="cal-empty" hidden>No performances match. Try another show or day.</p>'
+        '</div></section>\n' + CAL_SCRIPT)
+
 def show_card(s):
     return f'''<article class="card"><img class="art" src="images/{s["img"]}" alt="{s["t"]} show art"><div class="body"><p class="when">{s["when"]}</p><h3>{s["t"]}</h3><p class="by">By {s["by"]}</p><div class="btns"><a class="btn" href="{s["url"]}">Tickets</a></div></div></article>'''
 
@@ -152,7 +230,8 @@ f'''<section class="pagehead withart"><div class="wrap">
 <img src="images/season-title.jpg" alt="A Season of Beautiful Lies, the 2027 season title art">
 </div></section>
 <section class="band"><div class="wrap">{"".join(show_row(s) for s in SEASON)}
-{fill("Show details","Add run times, performance days and curtain times, and any content advisories, once they are set. The short descriptions here are drafts for you to check.")}
+<div class="btns" style="margin-top:18px"><a class="btn ghost" href="calendar.html">See every date on the calendar</a></div>
+{fill("Show details","Add run times and any content advisories, once they are set. The short descriptions here are drafts for you to check.")}
 </div></section>
 <section class="band sun"><div class="wrap">
 <h2>Save with a season pass</h2>
@@ -160,6 +239,11 @@ f'''<section class="pagehead withart"><div class="wrap">
 <div class="price"><div><b>$25</b>per ticket, any single show</div><div><b>$80</b>season pass, all four shows</div></div>
 <div class="btns" style="margin-top:20px"><a class="btn" href="{FLEX}">Get the season pass</a></div>
 </div></section>''')
+
+# CALENDAR
+page("calendar.html","Show calendar",
+ "Show calendar page of a draft website for a San Antonio theatre company. It lists every 2027 performance by date, grouped by month, with show name, weekday, curtain time and a ticket button, plus buttons to filter by show and by day of the week.",
+ calendar_body())
 
 # PAST
 def past_item(p):
