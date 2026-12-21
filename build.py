@@ -105,74 +105,103 @@ PERF = {
 }
 SHORT = {"akimbo":"Kimberly Akimbo","streetcar":"Streetcar","truewest":"True West","bug":"Bug"}
 
+PILL = {"akimbo":"Akimbo","streetcar":"Streetcar","truewest":"True West","bug":"Bug"}
+
 CAL_SCRIPT = """<script>
 (function(){
- var f={show:"all",day:"all"};
+ var data=JSON.parse(document.getElementById("cal-data").textContent);
+ var months=[].slice.call(document.querySelectorAll(".cal-month"));
+ var tabs=[].slice.call(document.querySelectorAll(".cal-tabs button"));
+ var info=document.getElementById("dayinfo");
  var now=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Chicago"}));
  var iso=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
- function apply(){
-  var any=false;
-  document.querySelectorAll(".cal-month").forEach(function(m){
-   var vis=0;
-   m.querySelectorAll(".perf").forEach(function(r){
-    var ok=r.dataset.date>=iso&&(f.show=="all"||r.dataset.show==f.show)&&(f.day=="all"||(f.day=="mat"?r.dataset.mat=="1":r.dataset.day==f.day));
-    r.hidden=!ok; if(ok)vis++;
-   });
-   m.hidden=!vis; if(vis)any=true;
-  });
-  document.querySelector(".cal-empty").hidden=any;
+ document.body.classList.add("js");
+ document.querySelectorAll(".cd[data-date]").forEach(function(c){ if(c.dataset.date<iso){c.classList.add("past");} });
+ function showMonth(i){
+  months.forEach(function(m,j){m.hidden=j!==i;});
+  tabs.forEach(function(t,j){t.setAttribute("aria-pressed",j===i?"true":"false");});
+  document.querySelector(".cal-prev").disabled=i===0;
+  document.querySelector(".cal-next").disabled=i===months.length-1;
+  cur=i;
  }
- document.querySelectorAll(".filters button").forEach(function(b){
-  b.addEventListener("click",function(){
-   f[b.dataset.f]=b.dataset.v;
-   document.querySelectorAll('.filters button[data-f="'+b.dataset.f+'"]').forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});
-   apply();
+ function fmt(d){var p=d.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});}
+ function pick(d){
+  document.querySelectorAll(".cd.sel").forEach(function(c){c.classList.remove("sel");c.setAttribute("aria-pressed","false");});
+  var cell=document.querySelector('.cd[data-date="'+d+'"]');
+  if(cell){cell.classList.add("sel");cell.setAttribute("aria-pressed","true");}
+  var list=data[d]||[];
+  var h='<h3>'+fmt(d)+'</h3>';
+  if(!list.length){h+='<p>No performances this day.</p>';}
+  list.forEach(function(p){
+   h+='<div class="dshow '+p.id+'"><div><b>'+p.t+'</b><span>'+p.time+(p.mat?' <em class="mat">Matinee</em>':'')+'</span></div>'+
+      (d<iso?'<span class="gone">Past</span>':'<a class="btn" href="'+p.url+'">Tickets</a>')+'</div>';
   });
- });
- apply();
+  info.innerHTML=h;
+ }
+ var cur=0;
+ document.querySelectorAll(".cd[data-date]").forEach(function(c){c.addEventListener("click",function(){pick(c.dataset.date);});});
+ tabs.forEach(function(t,j){t.addEventListener("click",function(){showMonth(j);});});
+ document.querySelector(".cal-prev").addEventListener("click",function(){if(cur>0)showMonth(cur-1);});
+ document.querySelector(".cal-next").addEventListener("click",function(){if(cur<months.length-1)showMonth(cur+1);});
+ var dates=Object.keys(data).sort();
+ var next=dates.filter(function(d){return d>=iso;})[0]||dates[dates.length-1];
+ var mi=months.findIndex(function(m){return m.dataset.month===next.slice(0,7);});
+ showMonth(mi<0?0:mi); pick(next);
 })();
 </script>"""
 
 def calendar_body():
-    import datetime as dt
+    import datetime as dt, calendar as calmod, json
     by_id = {s["id"]: s for s in SEASON}
-    rows = sorted((dt.datetime.strptime(x, "%Y-%m-%d %H:%M"), sid) for sid, lst in PERF.items() for x in lst)
-    out, month = [], None
-    for d, sid in rows:
-        s = by_id[sid]
-        m = d.strftime("%B %Y")
-        if m != month:
-            if month: out.append('</ol></section>')
-            out.append(f'<section class="cal-month"><h2>{m}</h2><ol class="cal">')
-            month = m
-        h = d.hour % 12 or 12
-        t = f'{h}:{d.minute:02d} {"PM" if d.hour >= 12 else "AM"}'
-        mat = d.hour < 17
-        wd = d.strftime("%A")
-        tag = ' <span class="mat">Matinee</span>' if mat else ''
-        out.append(
-            f'<li class="perf {sid}" data-show="{sid}" data-day="{wd[:3].lower()}" data-mat="{1 if mat else 0}" data-date="{d:%Y-%m-%d}">'
-            f'<div class="day"><span>{d:%a}</span><b>{d.day}</b><small>{d:%b}</small></div>'
-            f'<div class="what"><h3>{s["t"]}</h3><p>{wd}, {d:%B} {d.day} at {t}{tag}</p></div>'
-            f'<a class="btn" href="{s["url"]}" aria-label="Tickets for {s["t"]}, {wd} {d:%B} {d.day} at {t}">Tickets</a></li>')
-    out.append('</ol></section>')
-    show_btns = '<button type="button" data-f="show" data-v="all" aria-pressed="true">All shows</button>' + "".join(
-        f'<button type="button" data-f="show" data-v="{sid}" aria-pressed="false" class="{sid}">{SHORT[sid]}</button>' for sid in PERF)
-    days = [("all","Any day"),("wed","Wednesday"),("thu","Thursday"),("fri","Friday"),("sat","Saturday"),("sun","Sunday"),("mat","Matinees")]
-    day_btns = "".join(f'<button type="button" data-f="day" data-v="{v}" aria-pressed="{"true" if v=="all" else "false"}">{t}</button>' for v, t in days)
+    perfs = {}
+    for sid, lst in PERF.items():
+        for x in lst:
+            d = dt.datetime.strptime(x, "%Y-%m-%d %H:%M")
+            h = d.hour % 12 or 12
+            perfs.setdefault(d.strftime("%Y-%m-%d"), []).append(dict(
+                id=sid, t=by_id[sid]["t"], url=by_id[sid]["url"], mat=d.hour < 17,
+                time=f'{h}:{d.minute:02d} {"PM" if d.hour >= 12 else "AM"}', sort=d.hour * 60 + d.minute))
+    for v in perfs.values():
+        v.sort(key=lambda p: p["sort"])
+    months = sorted({k[:7] for k in perfs})
+    cal = calmod.Calendar(firstweekday=6)
+    grids, tabs = [], []
+    for ym in months:
+        y, m = int(ym[:4]), int(ym[5:])
+        name = dt.date(y, m, 1).strftime("%B %Y")
+        tabs.append(f'<button type="button" aria-pressed="false">{dt.date(y, m, 1):%b}</button>')
+        cells = []
+        for d in cal.itermonthdates(y, m):
+            if d.month != m:
+                cells.append('<div class="cd out" aria-hidden="true"></div>')
+                continue
+            k = d.isoformat()
+            if k in perfs:
+                pills = "".join(f'<span class="pill {p["id"]}"><i>{PILL[p["id"]]}</i> {p["time"].replace(" PM", "")}</span>' for p in perfs[k])
+                label = "; ".join(f'{p["t"]} at {p["time"]}' for p in perfs[k])
+                cells.append(f'<button type="button" class="cd has" data-date="{k}" aria-pressed="false" aria-label="{d:%A, %B} {d.day}: {label}"><b>{d.day}</b>{pills}</button>')
+            else:
+                cells.append(f'<div class="cd"><b>{d.day}</b></div>')
+        heads = "".join(f'<div class="wd">{w}</div>' for w in ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
+        grids.append(f'<section class="cal-month" data-month="{ym}"><h2>{name}</h2><div class="grid7">{heads}{"".join(cells)}</div></section>')
+    legend = "".join(f'<span class="key {sid}"><i></i>{by_id[sid]["t"]}</span>' for sid in PERF)
+    data = {k: [{x: p[x] for x in ("id", "t", "url", "mat", "time")} for p in v] for k, v in perfs.items()}
     return (
         '<section class="pagehead"><div class="wrap"><h1>Show calendar</h1>'
-        '<p>Every 2027 performance at Woodlawn Pointe, in date order. Pick a show or a night of the week to find your seat fast.</p></div></section>'
+        '<p>Every 2027 performance at Woodlawn Pointe. Tap a date to see what\'s playing and get tickets.</p></div></section>'
         '<section class="band"><div class="wrap">'
-        '<div class="filters" role="group" aria-label="Filter performances">'
-        f'<div class="chips"><span>Show</span>{show_btns}</div>'
-        f'<div class="chips"><span>Day</span>{day_btns}</div></div>'
+        f'<div class="legend">{legend}</div>'
+        '<div class="calwrap"><div class="calmain">'
+        '<div class="cal-nav"><button type="button" class="cal-prev" aria-label="Previous month">&#8249;</button>'
+        f'<div class="cal-tabs" role="group" aria-label="Months with shows">{"".join(tabs)}</div>'
+        '<button type="button" class="cal-next" aria-label="Next month">&#8250;</button></div>'
+        f'{"".join(grids)}</div>'
+        '<aside id="dayinfo" class="dayinfo" aria-live="polite"><p>Tap a date with a show to see times and tickets.</p></aside></div>'
         '<p class="cal-note">Evenings are at 7:30 PM and Sundays at 3:00 PM, with a 2:00 PM Saturday matinee on each closing weekend. '
         'Doors open an hour before curtain and seating is open. Tickets are $25, or $80 for all four shows with a '
         f'<a href="{FLEX}">season pass</a>.</p>'
-        f'<div id="cal">{"".join(out)}</div>'
-        '<p class="cal-empty" hidden>No performances match. Try another show or day.</p>'
-        '</div></section>\n' + CAL_SCRIPT)
+        '</div></section>\n'
+        f'<script type="application/json" id="cal-data">{json.dumps(data)}</script>\n' + CAL_SCRIPT)
 
 def show_card(s):
     return f'''<article class="card"><img class="art" src="images/{s["img"]}" alt="{s["t"]} show art"><div class="body"><p class="when">{s["when"]}</p><h3>{s["t"]}</h3><p class="by">By {s["by"]}</p><div class="btns"><a class="btn" href="{s["url"]}">Tickets</a></div></div></article>'''
@@ -242,7 +271,7 @@ f'''<section class="pagehead withart"><div class="wrap">
 
 # CALENDAR
 page("calendar.html","Show calendar",
- "Show calendar page of a draft website for a San Antonio theatre company. It lists every 2027 performance by date, grouped by month, with show name, weekday, curtain time and a ticket button, plus buttons to filter by show and by day of the week.",
+ "Show calendar page of a draft website for a San Antonio theatre company. A month-grid calendar marks every 2027 performance with a colored label per show; tapping a date shows that day's performances, curtain times and ticket buttons in a side panel. Month tabs and arrows move between months with shows.",
  calendar_body())
 
 # PAST
