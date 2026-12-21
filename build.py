@@ -3,7 +3,6 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 FLEX = "https://cur8.com/40750/flexpass/4047/"
 KENNEL = "https://www.zeffy.com/en-US/ticketing/la-bete-productions-the-kennel-club"
 ZEFFY_GIVE = "https://www.zeffy.com/en-US/donation-form/la-bete-general-giving-fund"
-CUR8_GIVE = "https://cur8.com/projects/40750?action=donation"
 MAP = "https://www.google.com/maps/search/?api=1&query=702+Donaldson+Ave+San+Antonio+TX+78201"
 EIN = "42-2350424"
 ZEFFY_SCRIPT = """<script
@@ -183,8 +182,7 @@ f'''<section class="pagehead withart"><div class="wrap">
 <div class="panel" id="kennel"><h2>The Kennel Club</h2><p>The Kennel Club is our sponsorship circle. Members help us keep live, local theatre going at the highest quality and standards. Pick your level below to join.</p>
 {ZEFFY_KENNEL}</div>
 <div class="panel" id="give"><h2>Give any amount</h2><p>A one-time or recurring gift to our General Giving Fund goes where it's needed most, from rehearsal space to lighting.</p>
-{ZEFFY_GIVE_EMBED}
-<p>You can also <a href="{CUR8_GIVE}">give through our ticket site</a>.</p></div>
+{ZEFFY_GIVE_EMBED}</div>
 </div></section>
 <section class="band nightband"><div class="wrap split">
 <div><h2>Your gift is tax-deductible</h2><p>La Bête Productions, Inc. is recognized by the IRS as a 501(c)(3) public charity, effective June 4, 2026. Contributions are tax-deductible to the extent allowed by law.</p>
