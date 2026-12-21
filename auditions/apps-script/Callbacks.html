@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Callbacks</title>
+  <?!= include("Styles") ?>
+  <style>
+    main.cbmain { max-width: 70rem; }
+    .cb-chars { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); margin: .4rem 0 .8rem; }
+    .cb-char { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .45rem .6rem; font-size: .85rem; cursor: pointer;
+      text-align: left; font-family: inherit; color: var(--ink); display: block; }
+    .cb-char ul { margin: .35rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .cb-char li { padding: .15rem 0; }
+    .cb-char li .new { color: #6b4e00; font-size: .72rem; }
+    .cb-char .none { color: var(--muted); font-style: italic; padding-top: .3rem; }
+    .cb-char b { font-weight: 600; }
+    .cb-char.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .cb-char .n { display: inline-block; min-width: 1.4em; text-align: center; background: var(--accent); color: #fff; border-radius: 9px; font-size: .75rem; margin-left: .3rem; padding: 0 .35rem; }
+    .cb-char .n.z { background: #bbb; }
+    .cb-char small { display: block; color: var(--muted); }
+    .cb-char small.warn { color: var(--err); }
+    .cb-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
+    .cb-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .7rem; display: grid; grid-template-columns: 92px 1fr; gap: .2rem .8rem; align-content: start; }
+    .cb-card.picked { box-shadow: inset 0 0 0 2px var(--accent); }
+    .cb-card.noshow { opacity: .75; }
+    .cb-photo { width: 92px; height: 116px; background: var(--cream); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 500 1.6rem Oswald, sans-serif; color: var(--muted); }
+    .cb-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cb-name { font: 500 1.15rem Oswald, sans-serif; line-height: 1.2; }
+    .cb-meta { font-size: .82rem; color: var(--muted); }
+    .cb-meta b { color: var(--ink); }
+    .cb-meta.conf { color: var(--err); }
+    .cb-picks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+    .cb-picks button { font: 600 .78rem "Open Sans", sans-serif; background: #fff; color: var(--ink); border: 1px solid #c9c1b0; border-radius: 14px; padding: .2rem .6rem; cursor: pointer; }
+    .cb-picks button.want { border-color: var(--accent); color: var(--accent); }
+    .cb-picks button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .cb-foot { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); min-height: 1em; }
+    .badge { display: inline-block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: 3px; padding: .05rem .4rem; margin-left: .3rem; vertical-align: middle; }
+    .badge.new { background: #f3e3b5; color: #6b4e00; }
+    .badge.sent { background: #e2f1e6; color: #1d5e33; }
+    .badge.changed { background: #962522; color: #fff; }
+    .badge.gray { background: #e7e2d6; color: #5a544c; }
+    .cb-box h3 { margin: 0 0 .4rem; font-size: 1.3rem; font-weight: 500; }
+    .cb-box .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+    .cb-box .sub { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .6rem; }
+    .cb-warn { background: #fdf0ef; border: 1px solid #e5b9b6; border-radius: 6px; padding: .5rem .7rem; font-size: .88rem; margin: .5rem 0; }
+    .cb-warn li { margin: .2rem 0; }
+    .cb-ok { color: var(--ok); }
+    table.cb-tab { width: 100%; border-collapse: collapse; font-size: .85rem; margin: .6rem 0; }
+    table.cb-tab th, table.cb-tab td { text-align: left; border-bottom: 1px solid var(--line); padding: .3rem .4rem; vertical-align: top; }
+    table.cb-tab td.note { color: var(--err); font-size: .8rem; }
+    .cb-preview { background: #fbfaf6; border: 1px solid var(--line); border-radius: 6px; padding: .7rem; font-size: .88rem; }
+    .cb-preview pre { white-space: pre-wrap; font: .9rem/1.45 "Open Sans", sans-serif; margin: .5rem 0 0; }
+    button.big { font: 600 .95rem "Open Sans", sans-serif; background: var(--accent); color: #fff; border: 0; border-radius: 5px; padding: .55rem 1.1rem; cursor: pointer; }
+    button.big:disabled { background: #bbb; cursor: default; }
+    @media (max-width: 520px) { .cb-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body data-admin="<?= admin ?>">
+  <?!= include("Header") ?>
+  <main class="cbmain">
+    <p id="loading" class="muted center">Loading…</p>
+    <section id="cb" hidden>
+      <div class="admin-bar">
+        <select id="cb-show" aria-label="Show"></select>
+        <input id="cb-search" type="search" placeholder="Search name, role, email…">
+        <select id="cb-filter" aria-label="Show which actors">
+          <option value="all">Everyone</option>
+          <option value="picked">Called back</option>
+          <option value="unpicked">Not called back yet</option>
+          <option value="waiting">Waiting to be emailed</option>
+        </select>
+        <select id="cb-sort" aria-label="Order">
+          <option value="slot">Audition order</option>
+          <option value="name">Last name</option>
+        </select>
+        <button type="button" id="cb-refresh" class="mini">Refresh</button>
+        <a id="cb-sheet" class="mini btn" target="_blank" rel="noopener" href="#">Show sheet</a>
+      </div>
+      <p class="small muted" id="cb-help">Tap a character on an actor's card to call them back for it. Tap again to remove it.
+        Outlined characters are the ones the actor asked for. Picks save by themselves, and no email goes out until you review and send below.</p>
+      <h3 style="margin:.6rem 0 0;font-weight:500">Who's called back for what</h3>
+      <div id="cb-chars" class="cb-chars"></div>
+      <div id="cb-emails" class="ci-box cb-box"></div>
+      <div id="cb-review" class="ci-box cb-box" hidden></div>
+      <p id="cb-stats" class="admin-stats"></p>
+      <div id="cb-list" class="cb-grid"></div>
+    </section>
+  </main>
+  <?!= include("Common") ?>
+  <script>
+(function () {
+  "use strict";
+  var ADMIN = DEMO ? (QS.get("callbacks") || QS.get("admin") || "") : attr("admin");
+  var data = null, charFilter = "", thumbs = {}, thumbQueue = [], thumbBusy = false, saveTimers = {}, saving = {};
+
+  function call(fn) {
+    var a = Array.prototype.slice.call(arguments, 1);
+    return DEMO ? Promise.resolve(demo(fn, a)) : run.apply(null, [fn].concat(a));
+  }
+  function fail(e) { $("cb-list").innerHTML = '<p class="error">' + esc(e && e.message || e) + "</p>"; }
+
+  function start() {
+    document.body.classList.add("admin-mode", "director");
+    $("show-title").textContent = "Callbacks";
+    $("intro").textContent = "Pick who comes back, for which characters, then send each actor one email.";
+    call("getCallbackData", ADMIN, "").then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      $("loading").hidden = true; $("cb").hidden = false;
+      $("cb-show").innerHTML = d.shows.map(function (s) {
+        return '<option value="' + esc(s.id) + '">' + esc(s.title) + (s.open ? "" : " (closed)") + "</option>";
+      }).join("");
+      var first = d.shows.filter(function (s) { return s.open; })[0] || d.shows[0];
+      if (first) $("cb-show").value = first.id;
+      $("cb-show").onchange = function () { charFilter = ""; thumbs = {}; load(); };
+      $("cb-refresh").onclick = load;
+      $("cb-search").oninput = draw;
+      $("cb-filter").onchange = draw;
+      $("cb-sort").onchange = draw;
+      load();
+    }).catch(function (e) { $("loading").textContent = e.message || e; });
+  }
+
+  function load() {
+    if (!$("cb-show").value) return;
+    return call("getCallbackData", ADMIN, $("cb-show").value).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      data = d;
+      $("cb-sheet").href = safeUrl(d.sheetUrl);
+      $("cb-review").hidden = true;
+      draw();
+    }).catch(fail);
+  }
+
+  /* ---------- helpers ---------- */
+  function lc(s) { return String(s || "").toLowerCase(); }
+  function wants(p, c) { return lc(p.roles).indexOf(lc(c)) !== -1; }
+  function noShow(p) { return data.checkInUsed && !p.checkedIn; }
+  function stateOf(p) {
+    if (!p.picks.length) return p.sentAt ? "withdrawn" : "none";
+    if (!p.sentAt) return "new";
+    var k = function (l) { return l.map(lc).sort().join("|"); };
+    return k(p.picks) === k(p.sentChars) ? "sent" : "changed";
+  }
+  function counts() {
+    var c = { invite: 0, regrets: 0, withdrawn: 0, byChar: {} };
+    data.people.forEach(function (p) {
+      if (!p.email) return;
+      var st = stateOf(p);
+      if (st === "new" || st === "changed") c.invite++;
+      if (st === "withdrawn") c.withdrawn++;
+      if (st === "none" && !p.regretAt && !noShow(p)) c.regrets++;
+      p.picks.forEach(function (x) { c.byChar[lc(x)] = (c.byChar[lc(x)] || 0) + 1; });
+    });
+    return c;
+  }
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    if (!data) return;
+    var c = counts();
+    $("cb-chars").innerHTML = data.characters.map(function (ch) {
+      var n = c.byChar[lc(ch.name)] || 0;
+      var who = data.people.filter(function (p) { return p.picks.map(lc).indexOf(lc(ch.name)) !== -1; })
+        .sort(function (a, b) { return lc(a.last + " " + a.first).localeCompare(lc(b.last + " " + b.first)); });
+      return '<button type="button" class="cb-char' + (charFilter === ch.name ? " active" : "") + '" data-char="' + esc(ch.name) + '"' +
+        ' title="Tap to show only actors for ' + esc(ch.name) + '">' +
+        "<b>" + esc(ch.name) + '</b><span class="n' + (n ? "" : " z") + '">' + n + "</span>" +
+        (ch.when ? "<small>" + esc(ch.when) + (ch.location ? " · " + esc(ch.location) : "") + "</small>"
+                 : '<small class="warn">No time yet (Callback schedule tab)</small>') +
+        (who.length ? "<ul>" + who.map(function (p) {
+          var st = stateOf(p);
+          return "<li>" + esc(p.name) + (st === "new" || st === "changed" ? ' <span class="new">not emailed yet</span>' : "") + "</li>";
+        }).join("") + "</ul>" : '<div class="none">No one called back yet</div>') + "</button>";
+    }).join("");
+    Array.prototype.forEach.call($("cb-chars").querySelectorAll("[data-char]"), function (b) {
+      b.onclick = function () { var n = b.getAttribute("data-char"); charFilter = charFilter === n ? "" : n; draw(); };
+    });
+
+    var q = lc($("cb-search").value.trim()), f = $("cb-filter").value;
+    var list = data.people.filter(function (p) {
+      if (q && [p.name, p.roles, p.email, p.phone].join(" ").toLowerCase().indexOf(q) === -1) return false;
+      if (charFilter && !wants(p, charFilter) && p.picks.map(lc).indexOf(lc(charFilter)) === -1) return false;
+      var st = stateOf(p);
+      if (f === "picked") return p.picks.length > 0;
+      if (f === "unpicked") return !p.picks.length;
+      if (f === "waiting") return st === "new" || st === "changed";
+      return true;
+    });
+    var byName = $("cb-sort").value === "name";
+    list.sort(function (a, b) {
+      if (noShow(a) !== noShow(b)) return noShow(a) ? 1 : -1;
+      if (byName) return lc(a.last + " " + a.first).localeCompare(lc(b.last + " " + b.first));
+      return (a.slotId || "~").localeCompare(b.slotId || "~") || a.row - b.row;
+    });
+    $("cb-list").innerHTML = list.length ? list.map(card).join("") : '<p class="muted">No actors match.</p>';
+    Array.prototype.forEach.call($("cb-list").querySelectorAll("[data-pick]"), function (b) {
+      b.onclick = function () { toggle(Number(b.getAttribute("data-row")), b.getAttribute("data-pick")); };
+    });
+    var picked = data.people.filter(function (p) { return p.picks.length; }).length;
+    $("cb-stats").textContent = data.people.length + " auditioned · " + picked + " called back" +
+      (data.checkInUsed ? " · " + data.people.filter(noShow).length + " no-shows (never checked in)" : "") +
+      (charFilter ? " · showing actors who asked for or were picked for " + charFilter : "");
+    drawEmails(c);
+    queueThumbs(list);
+  }
+
+  function card(p) {
+    var st = stateOf(p);
+    var badge = st === "new" ? '<span class="badge new">Not emailed yet</span>' :
+      st === "sent" ? '<span class="badge sent">Emailed ' + esc(p.sentAt) + "</span>" :
+      st === "changed" ? '<span class="badge changed">Changed since email</span>' :
+      st === "withdrawn" ? '<span class="badge changed">Emailed, now no characters</span>' :
+      p.regretAt ? '<span class="badge gray">Sent not-called-back</span>' : "";
+    var initials = (String(p.first).charAt(0) + String(p.last).charAt(0)).toUpperCase();
+    var conf = p.conflicts && p.conflicts !== "None" ? p.conflicts : "";
+    var meta = [p.age && "Age " + esc(p.age), p.slot && esc(p.slot),
+      noShow(p) ? '<b style="color:var(--err)">No-show</b>' : p.checkedIn ? "Checked in " + esc(p.checkedIn) : ""].filter(Boolean).join(" · ");
+    var links = [p.headshot && '<a href="' + esc(safeUrl(p.headshot)) + '" target="_blank" rel="noopener">Headshot</a>',
+      p.resume && '<a href="' + esc(safeUrl(p.resume)) + '" target="_blank" rel="noopener">Resume</a>',
+      p.email && esc(p.email), p.phone && esc(p.phone)].filter(Boolean).join(" · ");
+    var chips = [/^y/i.test(p.anyRole) && "Any role", /^y/i.test(p.understudy) && "Understudy", /^y/i.test(p.local) && "Local",
+      /^n/i.test(p.availableAll) && "Not free for all tech/shows"].filter(Boolean).join(" · ");
+    var pickBtns = data.characters.map(function (ch) {
+      var on = p.picks.map(lc).indexOf(lc(ch.name)) !== -1;
+      return '<button type="button" data-row="' + p.row + '" data-pick="' + esc(ch.name) + '" class="' +
+        (on ? "on" : "") + (wants(p, ch.name) ? " want" : "") + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + esc(ch.name) + "</button>";
+    }).join("");
+    return '<div class="cb-card' + (p.picks.length ? " picked" : "") + (noShow(p) ? " noshow" : "") + '" id="card-' + p.row + '">' +
+      '<div class="cb-photo" id="ph-' + p.row + '">' + (thumbs[p.row] ? '<img alt="" src="' + esc(thumbs[p.row]) + '">' : esc(initials)) + "</div>" +
+      "<div>" +
+        '<div class="cb-name">' + esc(p.name) + (p.pronouns ? ' <small class="muted">(' + esc(p.pronouns) + ")</small>" : "") + badge + "</div>" +
+        (p.roles ? '<div class="cb-meta">Asked for: <b>' + esc(p.roles) + "</b></div>" : "") +
+        (meta ? '<div class="cb-meta">' + meta + "</div>" : "") +
+        (chips ? '<div class="cb-meta">' + chips + "</div>" : "") +
+        (conf ? '<div class="cb-meta conf">Conflicts: ' + esc(conf) + "</div>" : "") +
+        (p.details ? '<div class="cb-meta"><i>' + esc(p.details) + "</i></div>" : "") +
+        (p.notes ? '<div class="cb-meta">Note: ' + esc(p.notes) + "</div>" : "") +
+        (p.markedY && !p.picks.length ? '<div class="cb-meta"><b>Marked “Callback” on the director page.</b> Pick characters here.</div>' : "") +
+        (links ? '<div class="cb-meta">' + links + "</div>" : "") +
+      "</div>" +
+      '<div class="cb-picks">' + pickBtns + "</div>" +
+      '<div class="cb-foot" id="ft-' + p.row + '"></div></div>';
+  }
+
+  /* ---------- picking ---------- */
+  function person(row) { return data.people.filter(function (p) { return p.row === row; })[0]; }
+  function toggle(row, ch) {
+    var p = person(row); if (!p) return;
+    var i = p.picks.map(lc).indexOf(lc(ch));
+    if (i === -1) p.picks.push(ch); else p.picks.splice(i, 1);
+    draw();
+    $("ft-" + row) && ($("ft-" + row).textContent = "Saving…");
+    clearTimeout(saveTimers[row]);
+    saveTimers[row] = setTimeout(function () { save(row); }, 700);
+  }
+  function save(row) {
+    if (saving[row]) { saveTimers[row] = setTimeout(function () { save(row); }, 500); return; }
+    var p = person(row); if (!p) return;
+    var sentPicks = p.picks.slice();
+    saving[row] = true;
+    call("setCallbackPicks", ADMIN, data.show, row, sentPicks).then(function (r) {
+      saving[row] = false;
+      if (!r.ok) throw new Error(r.error);
+      var el = $("ft-" + row);
+      if (el) el.textContent = "Saved ✓";
+      setTimeout(function () { var e2 = $("ft-" + row); if (e2 && e2.textContent === "Saved ✓") e2.textContent = ""; }, 2500);
+    }).catch(function (e) {
+      saving[row] = false;
+      var el = $("ft-" + row);
+      if (el) el.innerHTML = '<span style="color:var(--err)">Not saved: ' + esc(e.message || e) + " Tap Refresh.</span>";
+    });
+  }
+
+  /* ---------- headshots ---------- */
+  function queueThumbs(list) {
+    list.forEach(function (p) {
+      if (p.headshot && !(p.row in thumbs) && thumbQueue.indexOf(p.row) === -1) thumbQueue.push(p.row);
+    });
+    pumpThumbs();
+  }
+  function pumpThumbs() {
+    if (thumbBusy || !thumbQueue.length || DEMO) return;
+    thumbBusy = true;
+    var batch = thumbQueue.splice(0, 8), showId = data.show;
+    run("getHeadshotThumbs", ADMIN, showId, batch).then(function (m) {
+      thumbBusy = false;
+      if (!data || data.show !== showId) return;
+      batch.forEach(function (row) {
+        thumbs[row] = (m && m[row]) || "";
+        var el = $("ph-" + row);
+        if (el && thumbs[row]) el.innerHTML = '<img alt="" src="' + esc(thumbs[row]) + '">';
+      });
+      pumpThumbs();
+    }).catch(function () { thumbBusy = false; batch.forEach(function (r) { thumbs[r] = ""; }); pumpThumbs(); });
+  }
+
+  /* ---------- emails ---------- */
+  function drawEmails(c) {
+    var s = data.sender || {};
+    var html = "<h3>Callback emails</h3>" +
+      '<p class="small">From <b>' + esc(s.from || "") + "</b>" + (s.name ? " (" + esc(s.name) + ")" : "") +
+      " · replies go to <b>" + esc(data.replyTo || "(no reply-to set)") + "</b>" +
+      (s.ok ? ' <span class="cb-ok">✓ ready</span>' : "") + "</p>" +
+      (s.ok ? "" : '<div class="cb-warn">' + esc(s.error) + "</div>") +
+      '<p class="small muted">Each actor gets one email of their own, listing every character they’re called back for, with times and sides ' +
+      "from the Callback schedule tab. Wording: Settings rows “Callback email subject” and “Callback email”.</p>" +
+      '<div class="row"><button type="button" class="big" id="rev-invite"' + (c.invite ? "" : " disabled") + ">" +
+        (c.invite ? "Review " + c.invite + " callback email" + (c.invite > 1 ? "s" : "") : "No callback emails waiting") + "</button>" +
+        '<span class="small muted">Nothing is sent until you press Send on the next screen. Later, the same button sends only to actors who were added or changed.</span></div>' +
+      (c.withdrawn ? '<div class="cb-warn">' + c.withdrawn + " actor" + (c.withdrawn > 1 ? "s were" : " was") +
+        " emailed a callback and now has no characters. No email goes to them automatically; please contact them yourself.</div>" : "") +
+      '<div class="sub"><b>Not called back</b>' +
+      '<p class="small muted">For everyone who auditioned and isn’t called back' + (data.checkInUsed ? " (no-shows are left out)" : "") +
+      ". Send these only once callbacks are final. Wording: Settings rows “Not called back email subject” and “Not called back email”.</p>" +
+      '<div class="row"><label class="small"><input type="checkbox" id="final"> Callback picks are final</label>' +
+      '<button type="button" class="mini" id="rev-regrets" disabled>Review ' + c.regrets + " not-called-back email" + (c.regrets === 1 ? "" : "s") + "</button></div></div>";
+    $("cb-emails").innerHTML = html;
+    $("rev-invite").onclick = function () { review("invite"); };
+    $("final").onchange = function () { $("rev-regrets").disabled = !this.checked || !c.regrets; };
+    $("rev-regrets").onclick = function () { review("regrets"); };
+  }
+
+  function review(kind) {
+    var box = $("cb-review");
+    box.hidden = false;
+    box.innerHTML = '<p class="muted">Building the emails…</p>';
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    call("previewCallbackEmails", ADMIN, data.show, kind).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      drawReview(r);
+    }).catch(function (e) { box.innerHTML = '<p class="error">' + esc(e.message || e) + "</p>"; });
+  }
+
+  function drawReview(r) {
+    var box = $("cb-review"), n = r.emails.length, invite = r.kind === "invite";
+    var warns = r.warnings.slice();
+    if (r.withdrawn && r.withdrawn.length && invite) warns.push("Emailed earlier and now have no characters (no email goes to them): " + r.withdrawn.join(", ") + ".");
+    if (!r.sender.ok) warns.unshift(r.sender.error);
+    box.innerHTML = "<h3>Review: " + n + (invite ? " callback" : " not-called-back") + " email" + (n === 1 ? "" : "s") + "</h3>" +
+      '<p class="small">From <b>' + esc(r.sender.from) + "</b>" + (r.sender.name ? " (" + esc(r.sender.name) + ")" : "") +
+      " · replies go to <b>" + esc(r.replyTo || "(none)") + "</b> · one email per actor, addressed only to them.</p>" +
+      (warns.length ? '<ul class="cb-warn">' + warns.map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + "</ul>" : "") +
+      (n ? '<table class="cb-tab"><tr><th>To</th>' + (invite ? "<th>Characters</th>" : "") + "<th></th></tr>" +
+        r.emails.map(function (e, i) {
+          return "<tr><td><b>" + esc(e.name) + "</b><br><small>" + esc(e.email) + "</small></td>" +
+            (invite ? "<td>" + esc(e.characters.join(", ")) + "</td>" : "") +
+            '<td class="note">' + esc(e.notes.join(" ")) + ' <button type="button" class="mini" data-prev="' + i + '">Preview</button></td></tr>';
+        }).join("") + "</table>" +
+        '<div class="cb-preview" id="prev"></div>' : '<p class="muted">No emails to send.</p>') +
+      '<div class="row"><button type="button" class="big" id="send"' + (n && r.sender.ok && !(r.blockers && r.blockers.length) ? "" : " disabled") + ">Send " + n + " email" + (n === 1 ? "" : "s") + "</button>" +
+      '<button type="button" class="mini" id="rev-close">Cancel</button><span id="send-msg" class="small"></span></div>';
+    var show = function (i) {
+      var e = r.emails[i];
+      $("prev").innerHTML = "<div><b>To:</b> " + esc(e.name) + " &lt;" + esc(e.email) + "&gt;</div>" +
+        "<div><b>Subject:</b> " + esc(e.subject) + "</div>" +
+        (e.attachment ? "<div><b>Attached:</b> " + esc(e.attachment) + "</div>" : "") + "<pre>" + esc(e.body) + "</pre>";
+    };
+    if (n) show(0);
+    Array.prototype.forEach.call(box.querySelectorAll("[data-prev]"), function (b) {
+      b.onclick = function () { show(Number(b.getAttribute("data-prev"))); };
+    });
+    $("rev-close").onclick = function () { box.hidden = true; };
+    $("send").onclick = function () {
+      if (!window.confirm("Send " + n + " email" + (n === 1 ? "" : "s") + " now from " + r.sender.from + "? This can't be undone.")) return;
+      var btn = $("send"); btn.disabled = true; $("rev-close").disabled = true;
+      $("send-msg").textContent = "Sending… keep this page open.";
+      call("sendCallbackEmails", ADMIN, data.show, r.kind, r.emails.map(function (e) { return e.hash; })).then(function (res) {
+        if (!res.ok) throw new Error(res.error);
+        box.innerHTML = "<h3>Sent " + res.sent.length + " email" + (res.sent.length === 1 ? "" : "s") + "</h3>" +
+          (res.failed.length ? '<div class="cb-warn">Not sent: ' + esc(res.failed.join("; ")) + "</div>" : "") +
+          (res.skipped ? '<div class="cb-warn">' + res.skipped + " email" + (res.skipped === 1 ? " was" : "s were") +
+            " skipped because picks or wording changed after you reviewed. Review again to send " + (res.skipped === 1 ? "it" : "them") + ".</div>" : "") +
+          '<p class="small muted">Sent from ' + esc(res.from) + ". The Callbacks tab in the show sheet records who got what and when.</p>";
+        load();
+      }).catch(function (e) {
+        $("send-msg").innerHTML = '<span style="color:var(--err)">' + esc(e.message || e) + "</span>";
+        $("rev-close").disabled = false;
+        load();
+      });
+    };
+  }
+
+  /* ---------- demo (open the file without Google) ---------- */
+  var D = null;
+  function demo(fn, a) {
+    if (!D) D = {
+      chars: [{ name: "Blanche DuBois", when: "Saturday, January 23, 6:00 PM to 7:30 PM", location: "La Bête Theatre", hasTime: true },
+              { name: "Stella Kowalski", when: "", location: "", hasTime: false },
+              { name: "Stanley Kowalski", when: "Saturday, January 23, 7:30 PM to 9:00 PM", location: "La Bête Theatre", hasTime: true }],
+      people: [
+        { row: 2, first: "Ann", last: "Lee", name: "Ann Lee", email: "ann@example.com", phone: "555-0102", pronouns: "she/her", age: "30-40",
+          roles: "Blanche DuBois, Stella Kowalski", slot: "Fri, Jan 15, 6:00 PM", slotId: "2027-01-15T1800", checkedIn: "5:58 PM",
+          conflicts: "None", details: "", notes: "", local: "Yes", anyRole: "Yes", understudy: "No", availableAll: "Yes", headshot: "#", resume: "#",
+          markedY: false, picks: ["Blanche DuBois"], sentAt: "", sentChars: [], regretAt: "" },
+        { row: 3, first: "Marcus", last: "Hill", name: "Marcus Hill", email: "marcus@example.com", phone: "555-0103", pronouns: "he/him", age: "25-35",
+          roles: "Stanley Kowalski", slot: "Fri, Jan 15, 6:15 PM", slotId: "2027-01-15T1815", checkedIn: "6:10 PM",
+          conflicts: "Tue, Apr 6 (Rehearsal): Late", details: "", notes: "", local: "Yes", anyRole: "No", understudy: "Yes", availableAll: "Yes", headshot: "", resume: "",
+          markedY: false, picks: ["Stanley Kowalski"], sentAt: "Sun, Jan 17, 10:02 AM", sentChars: ["Stanley Kowalski"], regretAt: "" },
+        { row: 4, first: "Dana", last: "Ortiz", name: "Dana Ortiz", email: "dana@example.com", phone: "555-0104", pronouns: "", age: "20-30",
+          roles: "Stella Kowalski", slot: "Sat, Jan 16, 12:00 PM", slotId: "2027-01-16T1200", checkedIn: "",
+          conflicts: "None", details: "", notes: "", local: "No", anyRole: "Yes", understudy: "No", availableAll: "No", headshot: "", resume: "",
+          markedY: false, picks: [], sentAt: "", sentChars: [], regretAt: "" }
+      ] };
+    if (fn === "getCallbackData") {
+      if (!a[1]) return { ok: true, shows: [{ id: "streetcar", title: "A Streetcar Named Desire (sample)", open: true }] };
+      return { ok: true, show: "streetcar", title: "A Streetcar Named Desire (sample)", characters: D.chars, people: D.people,
+        checkInUsed: true, sender: { from: "auditions@labeteproductions.com", name: "La Bête Productions", ok: true },
+        replyTo: "blake@labeteproductions.com", dates: "Saturday, January 23", sheetUrl: "#" };
+    }
+    if (fn === "setCallbackPicks") return { ok: true };
+    if (fn === "previewCallbackEmails") {
+      var em = D.people.filter(function (p) { return p.picks.length && stateOf(p) !== "sent"; }).map(function (p) {
+        return { name: p.name, email: p.email, characters: p.picks, notes: [], subject: "A Streetcar Named Desire: callback invitation",
+          body: "Hi " + p.first + ",\n\nThank you for auditioning!\n\n" + p.picks.join("\n") + "\n\nBreak a leg,\nLa Bête Productions", hash: "h" + p.row };
+      });
+      return { ok: true, kind: a[2], sender: { from: "auditions@labeteproductions.com", name: "La Bête Productions", ok: true },
+        replyTo: "blake@labeteproductions.com", emails: a[2] === "regrets" ? [] : em, warnings: ["No start time in the Callback schedule tab yet for: Stella Kowalski."], withdrawn: [] };
+    }
+    if (fn === "sendCallbackEmails") return { ok: false, error: "Demo mode: nothing is sent." };
+    return { ok: false, error: "demo" };
+  }
+
+  start();
+})();
+  </script>
+</body>
+</html>
