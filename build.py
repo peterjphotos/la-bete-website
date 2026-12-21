@@ -1,4 +1,4 @@
-import os
+import os, hashlib
 OUT = os.path.dirname(os.path.abspath(__file__))
 FLEX = "https://cur8.com/40750/flexpass/4047/"
 KENNEL = "https://www.zeffy.com/en-US/ticketing/la-bete-productions-the-kennel-club"
@@ -98,112 +98,28 @@ PAST = [
  dict(t="The Normal Heart",by="Larry Kramer",when="December 4 to 14, 2025",img="normalheart.jpg",blurb="Our first production: an urgent drama about the early years of the HIV/AIDS crisis in New York, and the fight for awareness and justice."),
 ]
 
-# Performances, read from each show's CUR8 page on Dec 21, 2026 (times are Central).
-PERF = {
- "akimbo":   ["2027-02-18 19:30","2027-02-19 19:30","2027-02-20 19:30","2027-02-21 15:00","2027-02-24 19:30","2027-02-25 19:30","2027-02-26 19:30","2027-02-27 19:30","2027-02-28 15:00","2027-03-04 19:30","2027-03-05 19:30","2027-03-06 14:00","2027-03-06 19:30","2027-03-07 15:00"],
- "streetcar":["2027-05-20 19:30","2027-05-21 19:30","2027-05-22 19:30","2027-05-23 15:00","2027-05-26 19:30","2027-05-27 19:30","2027-05-28 19:30","2027-05-29 19:30","2027-05-30 15:00","2027-06-03 19:30","2027-06-04 19:30","2027-06-05 14:00","2027-06-05 19:30","2027-06-06 15:00"],
- "truewest": ["2027-08-12 19:30","2027-08-13 19:30","2027-08-14 19:30","2027-08-15 15:00","2027-08-18 19:30","2027-08-19 19:30","2027-08-20 19:30","2027-08-21 19:30","2027-08-22 15:00","2027-08-26 19:30","2027-08-27 19:30","2027-08-28 14:00","2027-08-28 19:30","2027-08-29 15:00"],
- "bug":      ["2027-11-04 19:30","2027-11-05 19:30","2027-11-06 19:30","2027-11-07 15:00","2027-11-10 19:30","2027-11-11 19:30","2027-11-12 19:30","2027-11-13 19:30","2027-11-14 15:00","2027-11-18 19:30","2027-11-19 19:30","2027-11-20 14:00","2027-11-20 19:30","2027-11-21 15:00"],
-}
-SHORT = {"akimbo":"Kimberly Akimbo","streetcar":"Streetcar","truewest":"True West","bug":"Bug"}
-
-PILL = {"akimbo":"Akimbo","streetcar":"Streetcar","truewest":"True West","bug":"Bug"}
-
-CAL_SCRIPT = """<script>
-(function(){
- var data=JSON.parse(document.getElementById("cal-data").textContent);
- var months=[].slice.call(document.querySelectorAll(".cal-month"));
- var tabs=[].slice.call(document.querySelectorAll(".cal-tabs button"));
- var info=document.getElementById("dayinfo");
- var now=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Chicago"}));
- var iso=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
- document.body.classList.add("js");
- document.querySelectorAll(".cd[data-date]").forEach(function(c){ if(c.dataset.date<iso){c.classList.add("past");} });
- function showMonth(i){
-  months.forEach(function(m,j){m.hidden=j!==i;});
-  tabs.forEach(function(t,j){t.setAttribute("aria-pressed",j===i?"true":"false");});
-  document.querySelector(".cal-prev").disabled=i===0;
-  document.querySelector(".cal-next").disabled=i===months.length-1;
-  cur=i;
- }
- function fmt(d){var p=d.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});}
- function pick(d){
-  document.querySelectorAll(".cd.sel").forEach(function(c){c.classList.remove("sel");c.setAttribute("aria-pressed","false");});
-  var cell=document.querySelector('.cd[data-date="'+d+'"]');
-  if(cell){cell.classList.add("sel");cell.setAttribute("aria-pressed","true");}
-  var list=data[d]||[];
-  var h='<h3>'+fmt(d)+'</h3>';
-  if(!list.length){h+='<p>No performances this day.</p>';}
-  list.forEach(function(p){
-   h+='<div class="dshow '+p.id+'"><div><b>'+p.t+'</b><span>'+p.time+(p.mat?' <em class="mat">Matinee</em>':'')+'</span></div>'+
-      (d<iso?'<span class="gone">Past</span>':'<a class="btn" href="'+p.url+'">Tickets</a>')+'</div>';
-  });
-  info.innerHTML=h;
- }
- var cur=0;
- document.querySelectorAll(".cd[data-date]").forEach(function(c){c.addEventListener("click",function(){pick(c.dataset.date);});});
- tabs.forEach(function(t,j){t.addEventListener("click",function(){showMonth(j);});});
- document.querySelector(".cal-prev").addEventListener("click",function(){if(cur>0)showMonth(cur-1);});
- document.querySelector(".cal-next").addEventListener("click",function(){if(cur<months.length-1)showMonth(cur+1);});
- var dates=Object.keys(data).sort();
- var next=dates.filter(function(d){return d>=iso;})[0]||dates[dates.length-1];
- var mi=months.findIndex(function(m){return m.dataset.month===next.slice(0,7);});
- showMonth(mi<0?0:mi); pick(next);
-})();
-</script>"""
-
 def calendar_body():
-    import datetime as dt, calendar as calmod, json
-    by_id = {s["id"]: s for s in SEASON}
-    perfs = {}
-    for sid, lst in PERF.items():
-        for x in lst:
-            d = dt.datetime.strptime(x, "%Y-%m-%d %H:%M")
-            h = d.hour % 12 or 12
-            perfs.setdefault(d.strftime("%Y-%m-%d"), []).append(dict(
-                id=sid, t=by_id[sid]["t"], url=by_id[sid]["url"], mat=d.hour < 17,
-                time=f'{h}:{d.minute:02d} {"PM" if d.hour >= 12 else "AM"}', sort=d.hour * 60 + d.minute))
-    for v in perfs.values():
-        v.sort(key=lambda p: p["sort"])
-    months = sorted({k[:7] for k in perfs})
-    cal = calmod.Calendar(firstweekday=6)
-    grids, tabs = [], []
-    for ym in months:
-        y, m = int(ym[:4]), int(ym[5:])
-        name = dt.date(y, m, 1).strftime("%B %Y")
-        tabs.append(f'<button type="button" aria-pressed="false">{dt.date(y, m, 1):%b}</button>')
-        cells = []
-        for d in cal.itermonthdates(y, m):
-            if d.month != m:
-                cells.append('<div class="cd out" aria-hidden="true"></div>')
-                continue
-            k = d.isoformat()
-            if k in perfs:
-                pills = "".join(f'<span class="pill {p["id"]}"><i>{PILL[p["id"]]}</i> {p["time"].replace(" PM", "")}</span>' for p in perfs[k])
-                label = "; ".join(f'{p["t"]} at {p["time"]}' for p in perfs[k])
-                cells.append(f'<button type="button" class="cd has" data-date="{k}" aria-pressed="false" aria-label="{d:%A, %B} {d.day}: {label}"><b>{d.day}</b>{pills}</button>')
-            else:
-                cells.append(f'<div class="cd"><b>{d.day}</b></div>')
-        heads = "".join(f'<div class="wd">{w}</div>' for w in ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
-        grids.append(f'<section class="cal-month" data-month="{ym}"><h2>{name}</h2><div class="grid7">{heads}{"".join(cells)}</div></section>')
-    legend = "".join(f'<span class="key {sid}"><i></i>{by_id[sid]["t"]}</span>' for sid in PERF)
-    data = {k: [{x: p[x] for x in ("id", "t", "url", "mat", "time")} for p in v] for k, v in perfs.items()}
+    # The calendar's events live in events.csv (one line per performance);
+    # calendar.js reads that file in the browser, so no rebuild is needed to add one.
+    jsver = hashlib.md5(open(os.path.join(OUT, "calendar.js"), "rb").read()).hexdigest()[:8]
     return (
         '<section class="pagehead"><div class="wrap"><h1>Show calendar</h1>'
-        '<p>Every 2027 performance at Woodlawn Pointe. Tap a date to see what\'s playing and get tickets.</p></div></section>'
+        '<p>Every La Bête performance and event at Woodlawn Pointe. Tap a date to see what\'s playing and get tickets.</p></div></section>'
         '<section class="band"><div class="wrap">'
-        f'<div class="legend">{legend}</div>'
-        '<div class="calwrap"><div class="calmain">'
+        '<div class="legend"></div>'
+        '<div class="calwrap" id="showcal" data-src="events.csv"><div class="calmain">'
         '<div class="cal-nav"><button type="button" class="cal-prev" aria-label="Previous month">&#8249;</button>'
-        f'<div class="cal-tabs" role="group" aria-label="Months with shows">{"".join(tabs)}</div>'
+        '<h2 class="cal-title">Show calendar</h2>'
         '<button type="button" class="cal-next" aria-label="Next month">&#8250;</button></div>'
-        f'{"".join(grids)}</div>'
-        '<aside id="dayinfo" class="dayinfo" aria-live="polite"><p>Tap a date with a show to see times and tickets.</p></aside></div>'
+        '<div class="cal-tabs" role="group" aria-label="Months"></div>'
+        '<div class="grid7"></div></div>'
+        '<aside id="dayinfo" class="dayinfo" aria-live="polite"><p>Loading the calendar...</p></aside></div>'
+        '<noscript><p>The calendar needs JavaScript. See the <a href="season.html">2027 season</a> for dates.</p></noscript>'
         '<p class="cal-note">Evenings are at 7:30 PM and Sundays at 3:00 PM, with a 2:00 PM Saturday matinee on each closing weekend. '
         'Doors open an hour before curtain and seating is open. Tickets are $25, or $80 for all four shows with a '
         f'<a href="{FLEX}">season pass</a>.</p>'
         '</div></section>\n'
-        f'<script type="application/json" id="cal-data">{json.dumps(data)}</script>\n' + CAL_SCRIPT)
+        f'<script src="calendar.js?v={jsver}"></script>')
 
 def show_card(s):
     return f'''<article class="card"><img class="art" src="images/{s["img"]}" alt="{s["t"]} show art"><div class="body"><p class="when">{s["when"]}</p><h3>{s["t"]}</h3><p class="by">By {s["by"]}</p><div class="btns"><a class="btn" href="{s["url"]}">Tickets</a></div></div></article>'''
@@ -273,7 +189,7 @@ f'''<section class="pagehead withart"><div class="wrap">
 
 # CALENDAR
 page("calendar.html","Show calendar",
- "Show calendar page of a draft website for a San Antonio theatre company. A month-grid calendar marks every 2027 performance with a colored label per show; tapping a date shows that day's performances, curtain times and ticket buttons in a side panel. Month tabs and arrows move between months with shows.",
+ "Show calendar page of a draft website for a San Antonio theatre company. A month-grid calendar covering January to December marks every performance and event with a colored label; tapping a date shows that day's events, times and ticket buttons in a side panel. Month buttons and arrows move between months.",
  calendar_body())
 
 # PAST
