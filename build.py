@@ -221,7 +221,8 @@ f'''<section class="pagehead withart"><div class="wrap">
 <p>Our federal tax ID (EIN) is {EIN}.</p>
 </div>
 <div><h2>Other ways to help</h2><ul class="list"><li>Tell a friend about the next show.</li><li>Ask your employer whether it matches charitable gifts.</li></ul>
-{fill("Volunteering and in-kind gifts","Say whether you welcome ushers, crew help or donated props and costumes, and who to contact.")}
+<h3>Volunteer with us</h3><p>We'd love your help as an usher, at the box office, or backstage and on the build crew. No experience is needed, and we'll show you the ropes. Email <a href="mailto:boxoffice@labeteproductions.com">boxoffice@labeteproductions.com</a> and tell us what interests you.</p>
+<h3>Donate props, costumes and materials</h3><p>We gladly accept props, costumes, furniture, fabric, tools and building materials. Please email us before you drop anything off, so we can check what our shows need. We'll send you a receipt describing your gift for your tax records.</p>
 </div></div></section>
 <section class="band sunsoft" id="news"><div class="wrap split">
 <div><h2>Get show news by email</h2><p>Be the first to hear about new shows, auditions and events.</p></div>
@@ -253,7 +254,8 @@ f'''<section class="pagehead withart"><div class="wrap">
 </dl>
 </div></section>
 <section class="band"><div class="wrap">
-<h2>Policies</h2>{fill("Donor privacy and nondiscrimination","Add your donor privacy statement and nondiscrimination statement, if you'd like them on the site.")}
+<h2>Donor privacy</h2><p>La Bête Productions, Inc. respects your privacy. We collect only the information we need to process your gift, send your receipt and keep you up to date on our work. We never sell, rent, trade or share donor names or contact details with other organizations. Online gifts are processed securely by Zeffy, and we don't store card numbers. We may list donor names in our programs to say thank you, unless you ask to give anonymously. To give anonymously or come off our mailing list, email <a href="mailto:boxoffice@labeteproductions.com">boxoffice@labeteproductions.com</a> at any time.</p>
+<h2>Nondiscrimination</h2><p>La Bête Productions, Inc. does not discriminate on the basis of race, color, religion, sex, sexual orientation, gender identity or expression, national origin, age, disability, veteran status or any other status protected by law. This applies to casting, hiring, volunteering, our programs and services, and admission to our performances. We welcome artists and audiences of every background.</p>
 </div></section>''')
 
 # VISIT
