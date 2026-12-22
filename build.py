@@ -60,7 +60,8 @@ def page(fname, title, search, body):
 <img class="logo" src="images/logo-square.jpg" alt="">
 <h3>La Bête Productions, Inc.</h3>
 <p>A 501(c)(3) nonprofit public charity, effective June 4, 2026. Donations are tax-deductible to the extent allowed by law.</p>
-<p>EIN: {EIN}</p>
+<p>EIN (charity ID): {EIN}</p>
+<p>The domains labeteproductions.com and peterj.photos are owned and operated by La Bête Productions, Inc.</p>
 </div>
 <div>
 <h3>Where we perform</h3>
@@ -248,6 +249,7 @@ f'''<section class="pagehead withart"><div class="wrap">
 <dt>Gifts</dt><dd>Tax-deductible to the extent allowed by law</dd>
 <dt>EIN</dt><dd>{EIN}</dd>
 <dt>Mailing address</dt><dd>702 Donaldson Ave, Suite 100, San Antonio, TX 78201</dd>
+<dt>Web domains</dt><dd>labeteproductions.com and peterj.photos, both owned and operated by La Bête Productions, Inc.</dd>
 </dl>
 </div></section>
 <section class="band"><div class="wrap">
