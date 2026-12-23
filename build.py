@@ -45,7 +45,6 @@ def page(fname, title, search, body):
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v={ver}">
 </head><body>
-<div class="draft">Draft for review. This is not the live site yet.</div>
 <header class="top"><div class="wrap">
 <a class="brand" href="index.html"><img src="images/logo-square.jpg" alt="La Bête Productions logo: a red wolf in a spotlight"><span>La Bête Productions</span></a>
 <nav class="main" aria-label="Main">{nav}</nav>
@@ -179,7 +178,6 @@ f'''<section class="pagehead withart"><div class="wrap">
 </div></section>
 <section class="band"><div class="wrap">{"".join(show_row(s) for s in SEASON)}
 <div class="btns" style="margin-top:18px"><a class="btn ghost" href="calendar.html">See every date on the calendar</a></div>
-{fill("Show details","Add run times and any content advisories, once they are set. The short descriptions here are drafts for you to check.")}
 </div></section>
 <section class="band sun"><div class="wrap">
 <h2>Save with a season pass</h2>
@@ -238,7 +236,8 @@ f'''<section class="pagehead withart"><div class="wrap">
 <img src="images/logo-full.jpg" alt="La Bête Productions logo" style="max-width:300px;justify-self:center">
 </div></section>
 <section class="band"><div class="wrap split">
-<div><h2>Our mission</h2><p>La Bête Productions is committed to the entire theatre community. We emphasize high-quality acting and design to create immersive, emotionally resonant experiences that challenge both artists and audiences.</p><p>We represent artists who, through their craft of storytelling, bring dramas and comedies to life.</p></div>
+<div><h2>Our mission</h2><p>La Bête Productions, Inc. is a nonprofit theatre company in San Antonio, Texas, committed to the entire theatre community. We emphasize high-quality acting and design to create immersive, emotionally resonant experiences that challenge both artists and audiences.</p>
+<h3>What we do</h3><ul class="list"><li>Produce a season of plays at Woodlawn Pointe, with tickets kept affordable for San Antonio audiences.</li><li>Hold open auditions, so local actors of every background can be cast.</li><li>Pay stipends to our actors, designers and crew, and put their craft at the center of every show.</li></ul></div>
 <div class="panel"><h2>Our story so far</h2><ul class="list"><li>December 2025: our first production, The Normal Heart.</li><li>2026: a full first season of five shows at Woodlawn Pointe.</li><li>June 4, 2026: recognized as a 501(c)(3) public charity.</li><li>2027: A Season of Beautiful Lies, four plays.</li></ul></div>
 </div></section>
 <section class="band sunsoft"><div class="wrap">
