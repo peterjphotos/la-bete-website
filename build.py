@@ -27,7 +27,7 @@ ZEFFY_GIVE_EMBED = """<div class="zeffy">
     <div style="position:relative;overflow:hidden;height:450px;width:100%;"><iframe title='Donation form powered by Zeffy' style='position: absolute; border: 0; top:0;left:0;bottom:0;right:0;width:100%;height:100%' data-zeffy-embed-src='https://www.zeffy.com/embed/donation-form/la-bete-general-giving-fund' allowpaymentrequest allowTransparency="true"></iframe></div>
   </div>
 </div>"""
-NAV = [("index.html","Home"),("season.html","2027 Season"),("calendar.html","Calendar"),("past.html","Past Shows"),("support.html","Support Us"),("about.html","About"),("visit.html","Visit & Contact")]
+NAV = [("index.html","Home"),("season.html","2027 Season"),("calendar.html","Calendar"),("past.html","Past Shows"),("auditions/","Auditions"),("support.html","Support Us"),("about.html","About"),("visit.html","Visit & Contact")]
 
 def fill(label, note):
     return f'<div class="fill"><b>To fill in: {label}.</b> {note}</div>'

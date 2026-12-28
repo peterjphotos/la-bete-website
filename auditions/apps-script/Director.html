@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audition check-in (director)</title>
+  <?!= include("Styles") ?>
+</head>
+<body data-admin="<?= admin ?>">
+  <?!= include("Header") ?>
+  <main>
+    <p id="loading" class="muted center" hidden></p>
+    <section id="admin" hidden>
+      <div class="admin-bar">
+        <select id="admin-show" aria-label="Show"></select>
+        <input id="admin-search" type="search" placeholder="Search name, role, phone…">
+        <button type="button" id="admin-refresh" class="mini">Refresh</button>
+        <button type="button" id="admin-print" class="mini">Print list</button>
+        <button type="button" id="admin-qr" class="mini">Check-in QR code</button>
+        <a id="admin-cb" class="mini btn" target="_blank" rel="noopener" href="#">Callbacks</a>
+      </div>
+      <div id="qr-panel" class="ci-box" hidden></div>
+      <p id="admin-stats" class="admin-stats"></p>
+      <div id="admin-list"></div>
+    </section>
+  </main>
+  <div class="poster" id="poster"></div>
+  <?!= include("Common") ?>
+  <?!= include("Qr") ?>
+  <script>
+(function () {
+  "use strict";
+  var ADMIN = DEMO ? (QS.get("admin") || "") : attr("admin");
+  var DEMO_SLOTS = [
+    { id: "S1", date: "2027-01-10", start: "6:00 PM", location: "Main stage" },
+    { id: "S2", date: "2027-01-10", start: "6:15 PM", location: "Main stage" },
+    { id: "S3", date: "2027-01-10", start: "6:30 PM", location: "Main stage" },
+    { id: "S4", date: "2027-01-11", start: "10:00 AM", location: "Rehearsal room" },
+    { id: "S5", date: "2027-01-11", start: "10:15 AM", location: "Rehearsal room" }
+  ];
+
+  /* ---------- director page ---------- */
+  var adminData = null, adminTimer = null;
+
+  function startAdmin() {
+    document.body.classList.add("admin-mode", "director");
+    $("loading").hidden = true;
+    $("admin").hidden = false;
+    $("show-title").textContent = "Audition check-in";
+    $("intro").textContent = "Signups in schedule order. Tap \u201cCheck in\u201d as actors arrive.";
+    var call = function (fn) { var a = Array.prototype.slice.call(arguments, 1); return DEMO ? Promise.resolve(demoAdmin(a[1])) : run.apply(null, [fn].concat(a)); };
+    call("getAdminData", ADMIN, "").then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      $("admin-show").innerHTML = d.shows.map(function (s) {
+        return '<option value="' + esc(s.id) + '">' + esc(s.title) + (s.open ? "" : " (closed)") + "</option>";
+      }).join("");
+      var firstOpen = d.shows.filter(function (s) { return s.open; })[0] || d.shows[0];
+      if (firstOpen) $("admin-show").value = firstOpen.id;
+      var refresh = function () {
+        if (!$("admin-show").value) return;
+        call("getAdminData", ADMIN, $("admin-show").value).then(function (x) {
+          if (!x.ok) throw new Error(x.error);
+          adminData = x; drawAdmin();
+        }).catch(adminFail);
+      };
+      $("admin-show").onchange = refresh;
+      $("admin-refresh").onclick = refresh;
+      $("admin-print").onclick = function () { document.body.classList.remove("show-poster"); window.print(); };
+      $("admin-qr").onclick = drawQr;
+      $("admin-cb").href = DEMO ? "Callbacks.html?callbacks=" + encodeURIComponent(ADMIN) : (d.callbacksUrl || "#");
+      $("admin-search").oninput = drawAdmin;
+      refresh();
+      clearInterval(adminTimer);
+      adminTimer = setInterval(function () { if (!document.hidden && document.activeElement !== $("admin-search")) refresh(); }, 60000);
+    }).catch(adminFail);
+  }
+
+  function adminFail(e) { $("admin-list").innerHTML = '<p class="error">' + esc(e.message || e) + "</p>"; }
+
+  function drawAdmin() {
+    var d = adminData; if (!d) return;
+    var q = $("admin-search").value.trim().toLowerCase();
+    var match = function (p) { return !q || [p.name, p.roles, p.phone, p.email, p.conflicts].join(" ").toLowerCase().indexOf(q) !== -1; };
+    var people = d.people.filter(match);
+    var active = d.people.filter(function (p) { return !p.cancelled; });
+    $("admin-stats").textContent = active.length + " signed up · " + active.filter(function (p) { return p.checkedIn; }).length +
+      " checked in · " + active.filter(function (p) { return p.callback; }).length + " callbacks · " +
+      (d.people.length - active.length) + " cancelled";
+    var bySlot = {};
+    people.forEach(function (p) { if (!p.cancelled) (bySlot[p.slotId] = bySlot[p.slotId] || []).push(p); });
+    var html = "", lastDay = "", known = {};
+    d.slots.forEach(function (s) {
+      known[s.id] = 1;
+      var ps = bySlot[s.id] || [];
+      if (q && !ps.length) return;
+      if (s.date !== lastDay) { html += '<h3 class="a-day">' + esc(fmtDay(s.date)) + "</h3>"; lastDay = s.date; }
+      html += '<div class="a-slot">' + esc(s.start) + (s.location ? " <small>· " + esc(s.location) + "</small>" : "") + " <small>(" + ps.length + ")</small></div>";
+      html += ps.length ? ps.map(personCard).join("") : '<p class="a-empty">No one booked.</p>';
+    });
+    var other = people.filter(function (p) { return !p.cancelled && !known[p.slotId]; });
+    if (other.length) html += '<h3 class="a-day">No time / time no longer offered</h3>' + other.map(personCard).join("");
+    var cx = people.filter(function (p) { return p.cancelled; });
+    if (cx.length) html += '<h3 class="a-day">Cancelled</h3>' + cx.map(personCard).join("");
+    $("admin-list").innerHTML = html || '<p class="muted">No signups yet.</p>';
+    Array.prototype.forEach.call($("admin-list").querySelectorAll("[data-row]"), function (b) {
+      b.onclick = function () {
+        var row = b.getAttribute("data-row"), on = !b.classList.contains("on");
+        b.disabled = true;
+        (DEMO ? Promise.resolve({ ok: true, time: on ? "now" : "" }) : run("setCheckIn", ADMIN, adminData.show, row, on)).then(function (r) {
+          adminData.people.forEach(function (p) { if (String(p.row) === row) p.checkedIn = r.time; });
+          drawAdmin();
+        }).catch(adminFail);
+      };
+    });
+  }
+
+  /* ---------- callbacks: picked and emailed on the Callbacks page (the "Callbacks" button) ---------- */
+
+  function personCard(p) {
+    var chip = function (label, v) { return v ? '<span class="' + (/^y/i.test(v) ? "y" : "") + '">' + esc(label + ": " + v) + "</span>" : ""; };
+    var conf = p.conflicts && p.conflicts !== "None" ? p.conflicts.replace(/Absent/g, "ABSENT") : "";
+    var nConf = conf ? conf.split(";").filter(function (x) { return /\S/.test(x); }).length : 0;
+    return '<div class="a-person' + (p.checkedIn ? " in" : "") + (p.callback && !p.cancelled ? " cbk" : "") + (p.cancelled ? " cx" : "") + '">' +
+      '<div class="a-name">' + esc(p.name) + (p.pronouns ? ' <small class="muted">(' + esc(p.pronouns) + ")</small>" : "") +
+        (p.cancelled ? "" : conf ? ' <span class="a-tag bad">Conflicts' + (nConf ? " (" + nConf + ")" : "") + "</span>" : ' <span class="a-tag ok">No conflicts</span>') + "</div>" +
+      (p.roles ? '<div class="a-roles">Auditioning for: <b>' + esc(p.roles) + "</b></div>" : "") +
+      (p.cancelled ? "" : '<div class="a-check"><button type="button" data-row="' + p.row + '" class="' + (p.checkedIn ? "on" : "") + '">' +
+        (p.checkedIn ? "✓ In " + esc(p.checkedIn) : "Check in") + "</button>" +
+        (p.callback ? '<span class="a-tag ok">Callback</span>' : "") + "</div>") +
+      '<div class="a-meta">' + [p.phone && '<a href="tel:' + esc(p.phone) + '">' + esc(p.phone) + "</a>", p.email && esc(p.email),
+        p.age && "Age " + esc(p.age),
+        p.headshot && '<a href="' + esc(safeUrl(p.headshot)) + '" target="_blank" rel="noopener">Headshot</a>',
+        p.resume && '<a href="' + esc(safeUrl(p.resume)) + '" target="_blank" rel="noopener">Resume</a>'].filter(Boolean).join(" · ") + "</div>" +
+      '<div class="a-chips">' + chip("Local", p.local) + chip("Any role", p.anyRole) + chip("Understudy", p.understudy) + chip("Crew", p.crew) + chip("All tech/shows", p.availableAll) + "</div>" +
+      (conf ? '<div class="a-conf"><b>Conflicts:</b> ' + esc(conf) + "</div>" : '<div class="a-conf muted">No schedule conflicts</div>') +
+      (p.details ? '<div class="a-conf"><i>' + esc(p.details) + "</i></div>" : "") +
+      (p.notes ? '<div class="a-conf muted">Note: ' + esc(p.notes) + "</div>" : "") +
+      "</div>";
+  }
+
+  function demoAdmin(showId) {
+    if (!showId) return { ok: true, shows: [{ id: "la-bete-2027", title: "La Bête (sample)", open: true }] };
+    var slots = DEMO_SLOTS.map(function (s) { return { id: s.id, date: s.date, start: s.start, location: s.location }; });
+    var mk = function (row, name, slotId, extra) {
+      return Object.assign({ row: row, name: name, email: name.split(" ")[0].toLowerCase() + "@example.com", phone: "555-01" + row,
+        pronouns: "", age: "30-40", roles: "Valere", slotId: slotId, cancelled: false, conflicts: "None", details: "", notes: "",
+        local: "Yes", anyRole: "Yes", understudy: "No", crew: "No", availableAll: "Yes", headshot: "#", resume: "#", checkedIn: "" }, extra || {});
+    };
+    return { ok: true, show: "la-bete-2027", title: "La Bête (sample)", slots: slots,
+      callbacks: { dates: "Friday, [DATE TBD] or Saturday, [DATE TBD], [TIME TBD]",
+        yesSubject: "{show}: callback invitation", yesBody: "Hi,\n\nWe would love to see you at callbacks:\n\n{dates}",
+        noSubject: "{show}: thank you for auditioning", noBody: "Hi,\n\nThank you for auditioning for {show}." },
+      people: [
+      mk(2, "Ann Lee", "S1", { checkedIn: "5:58 PM", conflicts: "Tue, Jan 12 (Rehearsal): Late; Wed, Jan 20 (Rehearsal): Absent", details: "Can arrive 7:15 on Tuesdays", availableAll: "No" }),
+      mk(3, "Marcus Hill", "S1", { roles: "Elomire, Prince Conti", pronouns: "he/him" }),
+      mk(4, "Dana Ortiz", "S2", { roles: "Dorine", crew: "Yes", checkedIn: "6:10 PM", callback: true }),
+      mk(5, "Sam Price", "S4", { cancelled: true })
+    ] };
+  }
+
+
+  // QR codes for self check-in: one for this show, one general (finds whichever show is auditioning today).
+  function qrSvg(url) {
+    var q = qrcode(0, "M"); q.addData(url); q.make();
+    return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  }
+  function drawQr() {
+    var base = (adminData && adminData.webAppUrl) || "https://script.google.com/macros/s/EXAMPLE/exec";
+    var showUrl = base + "?checkin=" + encodeURIComponent(adminData ? adminData.show : "");
+    var anyUrl = base + "?checkin=today";
+    var p = $("qr-panel");
+    p.hidden = !p.hidden;
+    if (p.hidden) return;
+    p.innerHTML = '<div class="grid">' +
+      '<div class="qr-wrap"><b>' + esc(adminData ? adminData.title : "") + '</b><br>' + qrSvg(showUrl) +
+      '<p class="small"><a href="' + esc(showUrl) + '" target="_blank" rel="noopener">' + esc(showUrl) + '</a></p>' +
+      '<button type="button" class="mini" data-poster="show">Print poster</button></div>' +
+      '<div class="qr-wrap"><b>Any show auditioning today</b><br>' + qrSvg(anyUrl) +
+      '<p class="small"><a href="' + esc(anyUrl) + '" target="_blank" rel="noopener">' + esc(anyUrl) + '</a></p>' +
+      '<button type="button" class="mini" data-poster="any">Print poster</button></div></div>';
+    Array.prototype.forEach.call(p.querySelectorAll("[data-poster]"), function (b) {
+      b.onclick = function () {
+        var any = b.getAttribute("data-poster") === "any";
+        $("poster").innerHTML = "<h1>Auditions: check in here</h1><p>" + esc(any ? "La Bête Productions" : adminData.title) + "</p>" +
+          qrSvg(any ? anyUrl : showUrl) + "<p>Scan with your phone camera, enter your phone number or email, and confirm your schedule.</p>";
+        document.body.classList.add("show-poster");
+        window.print();
+        setTimeout(function () { document.body.classList.remove("show-poster"); }, 500);
+      };
+    });
+  }
+
+  startAdmin();
+})();
+  </script>
+</body>
+</html>

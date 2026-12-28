@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audition check-in</title>
+  <?!= include("Styles") ?>
+</head>
+<body class="checkin" data-checkin="<?= checkin ?>">
+  <?!= include("Header") ?>
+  <main>
+    <section id="ci-find">
+      <h2>Check in</h2>
+      <div class="ci-box ci-big">
+        <label>Your phone number or the email you signed up with
+          <input id="ci-query" autocomplete="email" placeholder="e.g. 312-555-0123 or you@email.com">
+        </label>
+        <button type="button" id="ci-go">Find my audition</button>
+        <p id="ci-find-error" class="error" hidden></p>
+      </div>
+    </section>
+
+    <section id="ci-confirm" hidden>
+      <div class="ci-box">
+        <p class="ci-hello" id="ci-hello"></p>
+        <p id="ci-slot"></p>
+      </div>
+      <form id="form" novalidate>
+        <fieldset>
+          <legend>Is your schedule still right?</legend>
+          <p class="muted">Please check your conflicts below and fix anything that has changed.</p>
+          <?!= include("Calendar") ?>
+          <label class="details">Anything to add about your conflicts? (optional)
+            <textarea name="availableNote" rows="3"></textarea>
+          </label>
+        </fieldset>
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <button id="submit" type="submit">Check me in</button>
+      </form>
+    </section>
+
+    <section id="ci-done" hidden>
+      <div class="success">
+        <h3 id="ci-done-title">You're checked in!</h3>
+        <p id="ci-done-text">Have a seat. We'll call your name when it's your turn. Break a leg!</p>
+      </div>
+    </section>
+  </main>
+  <?!= include("Common") ?>
+  <script>
+(function () {
+  "use strict";
+  var WHICH = (DEMO ? QS.get("checkin") : attr("checkin")) || "today";
+  var form = $("form"), token = "";
+  $("show-title").textContent = "Audition check-in";
+  $("intro").textContent = "Welcome! Find your audition below.";
+
+  // Yes/No buttons for the conflicts question
+  Array.prototype.forEach.call(document.querySelectorAll(".yn"), function (row) {
+    var q = row.getAttribute("data-q");
+    row.insertAdjacentHTML("beforeend", '<div class="opts">' + ["Yes", "No"].map(function (v) {
+      return '<label class="slot"><input type="radio" name="' + q + '" value="' + v + '"> ' + v + "</label>";
+    }).join("") + "</div>");
+    row.addEventListener("change", function () {
+      row.classList.remove("invalid");
+      if (q === "hasConflicts" && radio(q) === "No") Object.keys(pcMarks).forEach(function (k) { setPcMark(k, ""); });
+    });
+  });
+
+  function find() {
+    var q = $("ci-query").value.trim();
+    $("ci-find-error").hidden = true;
+    if (q.replace(/\D/g, "").length < 7 && q.indexOf("@") === -1) {
+      $("ci-find-error").textContent = "Please enter your phone number or email.";
+      $("ci-find-error").hidden = false;
+      return;
+    }
+    $("ci-go").disabled = true; $("ci-go").textContent = "Looking…";
+    (DEMO ? Promise.resolve(demoLookup(q)) : run("checkinLookup", WHICH, q)).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      token = d.token;
+      document.title = d.title + " check-in";
+      $("show-title").textContent = d.title;
+      $("intro").textContent = "Audition check-in";
+      $("ci-hello").textContent = "Hi " + d.firstName + "!";
+      $("ci-slot").innerHTML = d.slot ? "Your audition: <b>" + esc(d.slot) + "</b>" : "";
+      if (d.alreadyIn) $("ci-slot").innerHTML += '<br><span class="muted">You already checked in at ' + esc(d.alreadyIn) + ". You can update your conflicts if needed.</span>";
+      var cal = d.calendar || [];
+      $("reh-note").textContent = d.rehearsalNote || "";
+      $("reh-note").hidden = !d.rehearsalNote;
+      $("reh-block").hidden = !cal.length;
+      drawProdCal(cal);
+      Object.keys(d.marks || {}).forEach(function (k) { if (pcBy[k]) setPcMark(k, d.marks[k]); });
+      var yn = function (v) { var el = document.querySelector('input[name="hasConflicts"][value="' + v + '"]'); if (el) el.checked = true; };
+      if (Object.keys(d.marks || {}).length) yn("Yes"); else if (d.conflicts === "None") yn("No");
+      form.elements.availableNote.value = d.details || "";
+      $("ci-find").hidden = true;
+      $("ci-confirm").hidden = false;
+      window.scrollTo(0, 0);
+    }).catch(function (e) {
+      $("ci-find-error").textContent = e.message || "Something went wrong. Please check in at the table.";
+      $("ci-find-error").hidden = false;
+    }).then(function () { $("ci-go").disabled = false; $("ci-go").textContent = "Find my audition"; });
+  }
+  $("ci-go").onclick = find;
+  $("ci-query").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = "";
+    if (!$("reh-block").hidden) {
+      if (!radio("hasConflicts")) { err = "Please answer whether you have any schedule conflicts."; document.querySelector('.yn[data-q="hasConflicts"]').classList.add("invalid"); }
+      else if (radio("hasConflicts") === "Yes" && !Object.keys(pcMarks).length) err = "You said you have conflicts: tap those dates on the calendar (or answer No).";
+    }
+    $("form-error").textContent = err; $("form-error").hidden = !err;
+    if (err) return;
+    var btn = $("submit"); btn.disabled = true; btn.textContent = "Checking in…";
+    var payload = {
+      conflicts: conflictText(),
+      lateEarly: [grid("late") && "Late: " + grid("late"), grid("early") && "Leave early: " + grid("early")].filter(Boolean).join(" | "),
+      absent: grid("absent"), marks: pcMarks, availableNote: form.elements.availableNote.value.trim()
+    };
+    (DEMO ? Promise.resolve({ ok: true, time: "now" }) : run("checkinConfirm", token, payload)).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      $("ci-confirm").hidden = true;
+      $("ci-done").hidden = false;
+      window.scrollTo(0, 0);
+    }).catch(function (e2) {
+      $("form-error").textContent = e2.message || "Something went wrong. Please check in at the table.";
+      $("form-error").hidden = false;
+    }).then(function () { btn.disabled = false; btn.textContent = "Check me in"; });
+  });
+
+  function demoLookup(q) {
+    if (/nobody/.test(q)) return { ok: false, error: "We couldn't find an audition for today under that phone number or email. Please check in at the table." };
+    var cal = [], add = function (from, to, days, type) {
+      for (var d = new Date(from + "T12:00:00"); d <= new Date(to + "T12:00:00"); d.setDate(d.getDate() + 1))
+        if (days.indexOf(d.getDay()) !== -1) cal.push({ date: d.toISOString().slice(0, 10), type: type, time: "", note: "" });
+    };
+    add("2027-01-03", "2027-02-04", [0, 1, 2, 3, 4], "Rehearsal");
+    add("2027-02-18", "2027-03-07", [4, 5, 6, 0], "Performance");
+    return { ok: true, token: "demo", title: "La Bête (sample)", firstName: "Ann", slot: "Sun, Jan 10, 6:30 PM @ Main stage",
+      calendar: cal, rehearsalNote: "Rehearsals are Sunday-Thursday, 6:30-10pm.", marks: { "2027-01-12": "late" }, details: "Can arrive 7:15 on Tuesdays", conflicts: "" };
+  }
+})();
+  </script>
+</body>
+</html>

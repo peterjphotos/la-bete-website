@@ -1,0 +1,40 @@
+<script>
+// Shared by every page. Inside Google Apps Script, google.script.run talks to Code.gs.
+// Opened as a plain file (no Google), pages run in DEMO mode with sample data.
+var DEMO = !(window.google && google.script && google.script.run);
+var QS = new URLSearchParams(location.search);
+var attr = function (n) { return (document.body.getAttribute("data-" + n) || "").replace(/^<\?.*$/, ""); };
+
+function run(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (resolve, reject) {
+    var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    r[fn].apply(r, args);
+  });
+}
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function safeUrl(u) {
+  return /^(https?:\/\/|#)/i.test(u || "") ? u : "#";
+}
+
+function fmtDay(iso) {
+  var d = new Date(iso + "T12:00:00");
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+}
+
+
+function radio(name) {
+  var c = document.querySelector('input[name="' + name + '"]:checked');
+  return c ? c.value : "";
+}
+
+
+if (DEMO) document.addEventListener("DOMContentLoaded", function () { var b = $("demo-banner"); if (b) b.hidden = false; });
+</script>

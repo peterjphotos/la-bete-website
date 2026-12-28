@@ -1,0 +1,129 @@
+<!-- Rehearsal / performance conflict calendar, shared by the signup and check-in pages -->
+<div id="reh-block" hidden>
+  <h4 class="sub">Rehearsal and performance calendar</h4>
+  <p id="reh-note" class="note"></p>
+  <div class="yn" data-q="hasConflicts"><span>Do you have any conflicts with the rehearsal or performance schedule? *</span></div>
+  <div id="pc-wrap">
+    <p class="pc-instr">👆 <b>If you have a conflict, tap that date</b>, then choose Late, Leave early, or Absent.</p>
+    <div id="pc-legend" class="pc-legend"></div>
+    <div class="pc-layout">
+      <div id="pc-months" class="pc-months"></div>
+      <aside class="pc-list">
+        <h5>Your conflicts</h5>
+        <ul id="pc-list"></ul>
+        <p id="pc-empty" class="muted small">None yet. Tap a date on the calendar.</p>
+      </aside>
+    </div>
+  </div>
+</div>
+<script>
+// Production calendar: months drawn from the sheet; actor-called dates are tappable.
+var PC_CLASS = { "Rehearsal": "t-reh", "Tech": "t-tech", "Dress": "t-tech", "Performance": "t-perf", "Dry tech": "t-dry" };
+var pcMarks = {};
+
+function drawProdCal(items) {
+  pcMarks = {};
+  var by = {}, months = [], types = [];
+  items.forEach(function (it) {
+    by[it.date] = it;
+    var k = it.date.slice(0, 7);
+    if (months.indexOf(k) === -1) months.push(k);
+    if (types.indexOf(it.type) === -1) types.push(it.type);
+  });
+  $("pc-legend").innerHTML = types.map(function (t) {
+    return '<span><i class="' + (PC_CLASS[t] || "t-other") + '"></i>' + esc(t) + (t === "Dry tech" ? " (no actors)" : "") + "</span>";
+  }).join("");
+  $("pc-months").innerHTML = months.map(function (k) {
+    var y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+    var first = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate();
+    var h = '<div class="pc-month"><div class="pc-title">' + esc(first.toLocaleDateString(undefined, { month: "long", year: "numeric" })) + '</div><div class="pc-grid">';
+    "SMTWTFS".split("").forEach(function (d) { h += '<div class="pc-dow">' + d + "</div>"; });
+    for (var i = 0; i < first.getDay(); i++) h += "<div></div>";
+    for (var d = 1; d <= n; d++) {
+      var iso = k + "-" + (d < 10 ? "0" : "") + d, it = by[iso];
+      if (!it) { h += '<div class="pc-day">' + d + "</div>"; continue; }
+      var tip = it.type + (it.time ? ", " + it.time : "") + (it.note ? " (" + it.note + ")" : "");
+      if (it.type === "Dry tech") { h += '<div class="pc-day t-dry" title="' + esc(tip) + '">' + d + "</div>"; continue; }
+      h += '<button type="button" class="pc-day ' + (PC_CLASS[it.type] || "t-other") + '" data-pc="' + iso + '" title="' + esc(tip) + '">' + d + "</button>";
+    }
+    return h + "</div></div>";
+  }).join("");
+  Array.prototype.forEach.call($("pc-months").querySelectorAll("[data-pc]"), function (b) {
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); openPcMenu(b); });
+  });
+  pcBy = by;
+  drawPcList();
+}
+var pcBy = {};
+var PC_LABEL = { late: "Late", early: "Leave early", absent: "Absent" };
+
+function pcDate(k) {
+  return new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+function closePcMenu() { var m = document.querySelector(".pc-menu"); if (m) m.remove(); }
+document.addEventListener("click", function (e) { if (!e.target.closest(".pc-menu")) closePcMenu(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePcMenu(); });
+
+function openPcMenu(btn) {
+  closePcMenu();
+  var k = btn.getAttribute("data-pc"), it = pcBy[k], cur = pcMarks[k] || "";
+  var m = document.createElement("div");
+  m.className = "pc-menu";
+  m.innerHTML = "<p>" + esc(pcDate(k)) + "<small>" + esc(it.type + (it.time ? ", " + it.time : "")) + "</small></p>" +
+    ["late", "early", "absent"].map(function (v) {
+      return '<button type="button" data-v="' + v + '" class="' + (cur === v ? "on" : "") + '">' +
+        { late: "🕐 I'll be late", early: "🚪 I'll leave early", absent: "✖ I'll be absent" }[v] + "</button>";
+    }).join("") + (cur ? '<button type="button" data-v="" class="clear">Clear this date</button>' : "");
+  document.body.appendChild(m);
+  var r = btn.getBoundingClientRect();
+  var left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - m.offsetWidth - 8);
+  m.style.left = Math.max(8, left) + "px";
+  m.style.top = (window.scrollY + r.bottom + 6) + "px";
+  Array.prototype.forEach.call(m.querySelectorAll("button"), function (o) {
+    o.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      setPcMark(k, o.getAttribute("data-v"));
+      closePcMenu();
+    });
+  });
+}
+
+function setPcMark(k, v) {
+  if (v) pcMarks[k] = v; else delete pcMarks[k];
+  if (v) {
+    var yes = document.querySelector('input[name="hasConflicts"][value="Yes"]');
+    if (yes && !yes.checked) { yes.checked = true; yes.closest(".yn").classList.remove("invalid"); }
+  }
+  var b = $("pc-months").querySelector('[data-pc="' + k + '"]');
+  if (b) ["late", "early", "absent"].forEach(function (x) { b.classList.toggle("m-" + x, v === x); });
+  drawPcList();
+}
+
+function drawPcList() {
+  var keys = Object.keys(pcMarks).sort();
+  $("pc-list").innerHTML = keys.map(function (k) {
+    return "<li><span>" + esc(pcDate(k)) + " · " + esc(pcBy[k].type) + ' · <b class="pc-k-' + pcMarks[k] + '">' +
+      PC_LABEL[pcMarks[k]] + '</b></span><button type="button" class="x" data-x="' + k + '" aria-label="Remove">✕</button></li>';
+  }).join("");
+  $("pc-empty").hidden = keys.length > 0;
+  Array.prototype.forEach.call($("pc-list").querySelectorAll("[data-x]"), function (x) {
+    x.addEventListener("click", function () { setPcMark(x.getAttribute("data-x"), ""); });
+  });
+}
+
+// The same text is shown to the actor and saved to the Signups sheet.
+function grid(kind) {
+  return Object.keys(pcMarks).sort().filter(function (k) { return pcMarks[k] === kind; }).map(function (k) {
+    return pcDate(k) + " (" + pcBy[k].type + ")";
+  }).join("; ");
+}
+
+function conflictText() {
+  if (radio("hasConflicts") !== "Yes") return radio("hasConflicts") === "No" ? "None" : "";
+  return Object.keys(pcMarks).sort().map(function (k) {
+    return pcDate(k) + " (" + pcBy[k].type + "): " + PC_LABEL[pcMarks[k]];
+  }).join("; ");
+}
+
+</script>
