@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditions | La Bête Productions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="auditions.css">
+</head><body>
+<!-- Built by auditions/build_auditions.py from page-body.html and the header/footer of visit.html. Edit those, not this file. -->
+<div class="draft">Draft for review. This is not the live site yet.</div>
+<header class="top"><div class="wrap">
+<a class="brand" href="../index.html"><img src="../images/logo-square.jpg" alt="La Bête Productions logo: a red wolf in a spotlight"><span>La Bête Productions</span></a>
+<nav class="main" aria-label="Main"><a href="../index.html">Home</a><a href="../season.html">2027 Season</a><a href="../calendar.html">Calendar</a><a href="../past.html">Past Shows</a><a href="../support.html">Support Us</a><a href="../about.html">About</a><a href="../visit.html">Visit & Contact</a></nav>
+<a class="btn" href="https://cur8.com/40750/flexpass/4047/">Get tickets</a>
+</div></header>
+<div id="aud">
+<div id="demo-banner" class="banner" hidden>Demo mode: sample data, nothing is saved.</div>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-logo"><img alt="" src="../images/logo-square.jpg"></div>
+    <div class="hero-text">
+      <p class="eyebrow">La Bête Productions · Auditions</p>
+      <h1 id="show-title">Auditions</h1>
+      <p id="intro" class="intro"></p>
+      <nav class="steps">
+        <a href="#roles">Roles &amp; sides</a>
+        <a href="#sides">Downloads</a>
+        <a href="#signup">Sign up</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+  <main>
+    <p id="loading" class="muted center">Loading audition details…</p>
+    <p id="load-error" class="error center" hidden></p>
+
+    <section id="shows" hidden>
+      <h2>Open auditions</h2>
+      <ul id="show-list" class="downloads"></ul>
+    </section>
+
+    <section id="roles" hidden>
+      <h2>Roles</h2>
+      <p class="roles-hint" id="roles-note">Please prepare one side for the role you're most interested in.</p>
+      <p class="roles-sides" id="roles-sides" hidden></p>
+      <div id="casting-info" class="casting" hidden></div>
+      <div id="role-list"></div>
+    </section>
+
+    <section id="sides" hidden>
+      <h2>Other downloads</h2>
+      <ul id="side-list" class="downloads"></ul>
+    </section>
+
+    <section id="signup" hidden>
+      <h2>Sign up to audition</h2>
+      <p id="closed" class="notice" hidden>Signups are closed right now. Check back soon.</p>
+
+      <div id="manage-box" class="manage-box" hidden></div>
+      <form id="form" novalidate>
+        <fieldset class="signup-only">
+          <legend>About you</legend>
+          <div class="grid">
+            <label>First name *<input name="firstName" required autocomplete="given-name"></label>
+            <label>Last name *<input name="lastName" required autocomplete="family-name"></label>
+            <label>Email *<input name="email" type="email" required autocomplete="email"></label>
+            <label>Phone *<input name="phone" type="tel" required autocomplete="tel"></label>
+            <label>Pronouns<input name="pronouns" placeholder="optional"></label>
+            <label>Playable age range<input name="ageRange" placeholder="e.g. 25-35"></label>
+            <label>Union status
+              <select name="union">
+                <option value="">Choose…</option>
+                <option>Non-union</option>
+                <option>AEA</option>
+                <option>AEA EMC</option>
+                <option>SAG-AFTRA</option>
+                <option>Other</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="signup-only">
+          <legend>A few questions</legend>
+          <div class="yn" data-q="local"><span>Are you a local performer? *</span></div>
+          <div class="yn" data-q="anyRole"><span>Are you willing to accept ANY role? *</span></div>
+          <div class="yn" data-q="understudy"><span>Would you be willing to take an UNDERSTUDY position? *</span></div>
+          <div class="yn" data-q="crew"><span>Would you be willing to be CREW for this production? *</span></div>
+        </fieldset>
+
+        <fieldset class="signup-only">
+          <legend>Roles you're auditioning for (optional)</legend>
+          <div class="roles-tools"><button type="button" id="roles-all" class="mini">Select all roles</button></div>
+          <div id="role-checks" class="checks"></div>
+        </fieldset>
+
+
+        <fieldset id="availability" hidden>
+          <legend>Schedule &amp; availability</legend>
+          <p id="perf-note" class="note"></p>
+          <div id="sched-imgs" class="sched-imgs"></div>
+          <div class="yn" data-q="availableAll"><span>Are you available for all tech/dress rehearsals and performances? *</span></div>
+          <!-- Rehearsal / performance conflict calendar, shared by the signup and check-in pages -->
+<div id="reh-block" hidden>
+  <h4 class="sub">Rehearsal and performance calendar</h4>
+  <p id="reh-note" class="note"></p>
+  <div class="yn" data-q="hasConflicts"><span>Do you have any conflicts with the rehearsal or performance schedule? *</span></div>
+  <div id="pc-wrap">
+    <p class="pc-instr">👆 <b>If you have a conflict, tap that date</b>, then choose Late, Leave early, or Absent.</p>
+    <div id="pc-legend" class="pc-legend"></div>
+    <div class="pc-layout">
+      <div id="pc-months" class="pc-months"></div>
+      <aside class="pc-list">
+        <h5>Your conflicts</h5>
+        <ul id="pc-list"></ul>
+        <p id="pc-empty" class="muted small">None yet. Tap a date on the calendar.</p>
+      </aside>
+    </div>
+  </div>
+</div>
+          <label class="details">Tell us more about your conflicts (optional)
+            <small>Anything that helps us plan: for example "I can arrive by 7:15 on Tuesdays", "the Feb 20 conflict might move", or "I'd need to leave at intermission on Mar 5".</small>
+            <textarea name="availableNote" rows="3"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset class="signup-only">
+          <legend>Headshot &amp; resume (optional)</legend>
+          <div class="grid">
+            <label>Headshot (JPG or PNG, max 5 MB)
+              <input name="headshot" type="file" accept="image/jpeg,image/png,image/webp">
+            </label>
+            <label>Resume (PDF or Word, max 5 MB)
+              <input name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pick an audition time *</legend>
+          <p class="pc-instr" id="slot-instr">👆 <b>1.</b> Tap a highlighted date on the calendar. &nbsp;<b>2.</b> Choose a time below it.</p>
+          <div id="slot-picker"></div>
+          <p id="no-slots" class="muted" hidden>All times are booked. Submit anyway and we'll be in touch if more open up.</p>
+          <p id="callback-note" class="note" hidden></p>
+        </fieldset>
+
+        <fieldset class="signup-only">
+          <legend>Anything else</legend>
+          <label>Is there anything else you would like us to know?<textarea name="notes" rows="3"></textarea></label>
+        </fieldset>
+
+        <!-- Spam trap: real people never see or fill this -->
+        <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <button id="submit" type="submit">Submit signup</button>
+        <div id="cancel-zone" class="cancel-zone" hidden>
+          <button type="button" id="cancel-btn" class="mini danger">Cancel my audition</button>
+          <span id="cancel-confirm" hidden>Are you sure? <button type="button" id="cancel-yes" class="mini danger">Yes, cancel it</button> <button type="button" id="cancel-no" class="mini">Keep it</button></span>
+        </div>
+      </form>
+
+      <div id="success" class="success" hidden>
+        <h3>You're signed up!</h3>
+        <p id="success-text"></p>
+        <p class="muted" id="success-more">Check your email for a confirmation. It includes a private link to change your time, update your conflicts, or cancel.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<footer>
+<div class="wrap">
+<div>
+<img class="logo" src="../images/logo-square.jpg" alt="">
+<h3>La Bête Productions, Inc.</h3>
+<p>A 501(c)(3) nonprofit public charity, effective June 4, 2026. Donations are tax-deductible to the extent allowed by law.</p>
+<p>EIN: 42-2350424</p>
+</div>
+<div>
+<h3>Where we perform</h3>
+<p>Woodlawn Pointe<br>702 Donaldson Ave, Suite 100<br>San Antonio, TX 78201<br><a href="https://www.google.com/maps/search/?api=1&query=702+Donaldson+Ave+San+Antonio+TX+78201">Open in Maps</a></p>
+<p>This is also our mailing address for letters and donations.</p>
+<h3>Get in touch</h3>
+<ul><li>Tickets: <a href="mailto:boxoffice@labeteproductions.com">boxoffice@labeteproductions.com</a></li><li>Press and partners: <a href="mailto:marketing@labeteproductions.com">marketing@labeteproductions.com</a></li><li><a href="../support.html#news">Get show news by email</a></li></ul>
+</div>
+<div>
+<h3>Explore</h3>
+<ul><li><a href="../index.html">Home</a></li><li><a href="../season.html">2027 Season</a></li><li><a href="../calendar.html">Calendar</a></li><li><a href="../past.html">Past Shows</a></li><li><a href="../support.html">Support Us</a></li><li><a href="../about.html">About</a></li><li><a href="../visit.html">Visit & Contact</a></li></ul>
+</div>
+</div>
+<div class="legal"><div class="wrap">© 2026 La Bête Productions, Inc. · Theatre unleashed in San Antonio, Texas.</div></div>
+</footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>
