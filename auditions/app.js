@@ -449,7 +449,8 @@ function conflictText() {
     Array.prototype.forEach.call(form.querySelectorAll(".yn"), function (row) {
       var q = row.getAttribute("data-q");
       if (row.querySelector(".opts")) return;
-      row.insertAdjacentHTML("beforeend", '<div class="opts">' + ["Yes", "No"].map(function (v) {
+      var choices = q === "local" ? ["Yes", "No", "No, but I have local housing"] : ["Yes", "No"];
+      row.insertAdjacentHTML("beforeend", '<div class="opts">' + choices.map(function (v) {
         return '<label class="slot"><input type="radio" name="' + q + '" value="' + v + '"> ' + v + "</label>";
       }).join("") + "</div>");
       row.addEventListener("change", function () { row.classList.remove("invalid"); });
@@ -557,7 +558,7 @@ function conflictText() {
       row.classList.toggle("invalid", miss);
       return miss;
     });
-    if (missing.length) return "Please answer the Yes/No questions marked in red.";
+    if (missing.length) return "Please answer the questions marked in red.";
     if (radio("hasConflicts") === "Yes" && !Object.keys(pcMarks).length) {
       $("pc-wrap").scrollIntoView({ behavior: "smooth", block: "center" });
       return "You said you have schedule conflicts: tap those dates on the calendar (or change your answer to No).";
