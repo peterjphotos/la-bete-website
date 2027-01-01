@@ -179,7 +179,6 @@ f'''<section class="pagehead withart"><div class="wrap">
 </div></section>
 <section class="band"><div class="wrap">{"".join(show_row(s) for s in SEASON)}
 <div class="btns" style="margin-top:18px"><a class="btn ghost" href="calendar.html">See every date on the calendar</a></div>
-{fill("Show details","Add run times and any content advisories, once they are set. The short descriptions here are drafts for you to check.")}
 </div></section>
 <section class="band sun"><div class="wrap">
 <h2>Save with a season pass</h2>
